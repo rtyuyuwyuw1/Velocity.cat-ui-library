@@ -1272,8 +1272,6 @@ function Library:ResolveBind(Obj)
     return nil;
 end;
 
-local HasKeyField = (Info.Key ~= nil) or (Info.BindKey ~= nil);
-
 function Library:CreateBind(Owner, Kind, Options)
     Options = Options or {};
     local Bind = {
@@ -4951,6 +4949,8 @@ end);
 
     function Funcs:AddToggle(Idx, Info)
         assert(Info.Text, 'AddInput: Missing `Text` string.')
+        
+        local HasKeyField = (Info.Key ~= nil) or (Info.BindKey ~= nil);
 
         local Toggle = {
             Value = Info.Default or false;
@@ -4960,6 +4960,7 @@ end);
             Addons = {},
             Risky = Info.Risky,
             Hovered = false,
+            HasKeyField = HasKeyField,
         };
         local Card = self;
         local Container = Card.Container;
