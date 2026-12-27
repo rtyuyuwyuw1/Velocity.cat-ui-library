@@ -109,6 +109,8 @@ local Library = {
         PositionX = 0;
         PositionY = 40;
         Transparency = 0;
+        HighlightText = {}; -- string or array of strings to highlight in notifications
+        HighlightColor = nil; -- defaults to the current AccentColor
     };
     KeybindTransparency = 0;
 
@@ -6242,23 +6244,27 @@ do
         local cfg = Library.NotifyConfig
         local area = Library.NotificationArea
         local layout = Library.NotifLayout
-
-        area.Position = UDim2.new(0, cfg.PositionX, 0, cfg.PositionY)
-        area.Size     = UDim2.new(0, 300, 1, -cfg.PositionY)
-
         local align = cfg.Alignment or 'Left'
-        if align == 'Left' then
-            layout.HorizontalAlignment = Enum.HorizontalAlignment.Left
-            area.AnchorPoint = Vector2.new(0, 0)
-        elseif align == 'Right' then
-            layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
-            area.AnchorPoint = Vector2.new(0, 0)
-        elseif align == 'Center' then
-            layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-            area.AnchorPoint = Vector2.new(0, 0)
-        end
+        local xScale = align == 'Center' and 0.5 or (align == 'Right' and 1 or 0)
+
+        area.Position = UDim2.new(xScale, cfg.PositionX or 0, 0, cfg.PositionY or 40)
+        area.Size = UDim2.new(0, 300, 1, -(cfg.PositionY or 40))
+        area.AnchorPoint = Vector2.new(xScale, 0)
+        layout.HorizontalAlignment = align == 'Center' and Enum.HorizontalAlignment.Center
+            or (align == 'Right' and Enum.HorizontalAlignment.Right or Enum.HorizontalAlignment.Left)
     end
     Library.UpdateNotifAlignment = Library_UpdateNotifAlignment
+    function Library:SetNotifyConfig(Options)
+        if type(Options) ~= 'table' then return end
+        for Key, Value in pairs(Options) do
+            if Key == 'Alignment' or Key == 'BarSide' or Key == 'PositionX' or Key == 'PositionY'
+                or Key == 'Transparency' or Key == 'HighlightText' or Key == 'HighlightColor' then
+                Library.NotifyConfig[Key] = Value
+            end
+        end
+        Library_UpdateNotifAlignment()
+        Library:SetNotifyTransparency(Library.NotifyConfig.Transparency or 0)
+    end
     Library_UpdateNotifAlignment()
 
     if not Library.LogoAsset and Library.ResolveLogo then
@@ -6665,33 +6671,19 @@ do
         Parent = Header;
     });
     Library:AddCorner(IconBox, 6);
-    local IconHost = Library:Create('Frame', {
+    local IconGlyph = Library:CreateLabel({
         BackgroundTransparency = 1;
-        BorderSizePixel = 0;
-        Position = UDim2.fromOffset(4, 5);
-        Size = UDim2.fromOffset(12, 12);
+        Position = UDim2.fromOffset(1, 0);
+        Size = UDim2.fromOffset(18, 20);
+        Text = '⌨';
+        TextSize = 14;
+        TextColor3 = Library.MainColor;
+        TextXAlignment = Enum.TextXAlignment.Center;
+        TextYAlignment = Enum.TextYAlignment.Center;
         ZIndex = 103;
         Parent = IconBox;
     });
-    local IconDots = {};
-    local IconDotLayout = {
-        { 0, 1 }, { 3.3, 1 }, { 6.6, 1 }, { 9.9, 1 };
-        { 0, 4.3 }, { 3.3, 4.3 }, { 6.6, 4.3 }, { 9.9, 4.3 };
-        { 0, 7.6 }, { 3.3, 7.6 }, { 6.6, 7.6, 5.4 };
-    };
-    for _, Layout in ipairs(IconDotLayout) do
-        local Dot = Library:Create('Frame', {
-            BackgroundColor3 = Library.MainColor;
-            BackgroundTransparency = 0;
-            BorderSizePixel = 0;
-            Position = UDim2.fromOffset(Layout[1], Layout[2]);
-            Size = UDim2.fromOffset(Layout[3] or 2.1, 2.1);
-            ZIndex = 103;
-            Parent = IconHost;
-        });
-        Library:AddCorner(Dot, 1);
-        table.insert(IconDots, Dot);
-    end;
+    Library:RemoveFromRegistry(IconGlyph);
     local HeaderPill = Library:Create('Frame', {
         Name = 'HeaderPill';
         BackgroundColor3 = Library.MainColor;
@@ -7077,11 +7069,46 @@ function Library:SetWatermark(Text)
     end;
 end;
 function Library:Notify(Text, Time)
-    local cfg     = Library.NotifyConfig
-    local barSide = cfg.BarSide   or 'Left'
-    local align   = cfg.Alignment or 'Left'
+    local cfg = Library.NotifyConfig
+    local barSide = cfg.BarSide or 'Left'
+    local align = cfg.Alignment or 'Left'
+    local PlainText = tostring(Text or '')
+    local HighlightTerms = cfg.HighlightText
+    if type(HighlightTerms) == 'string' then HighlightTerms = { HighlightTerms } end
+    local HighlightColor = cfg.HighlightColor or Library.AccentColor
+    local function EscapeRichText(Value)
+        return tostring(Value):gsub('&', '&amp;'):gsub('<', '&lt;'):gsub('>', '&gt;'):gsub('"', '&quot;'):gsub("'", '&apos;')
+    end
+    local function ColorHex(Color)
+        return string.format('#%02X%02X%02X', math.floor(Color.R * 255 + 0.5), math.floor(Color.G * 255 + 0.5), math.floor(Color.B * 255 + 0.5))
+    end
+    local function BuildHighlightedText(Value)
+        if type(HighlightTerms) ~= 'table' then return EscapeRichText(Value) end
+        local Terms = {}
+        for _, Term in ipairs(HighlightTerms) do
+            if type(Term) == 'string' and Term ~= '' then table.insert(Terms, Term) end
+        end
+        table.sort(Terms, function(A, B) return #A > #B end)
+        if #Terms == 0 then return EscapeRichText(Value) end
+        local Result, Cursor = {}, 1
+        while Cursor <= #Value do
+            local BestStart, BestTerm
+            local LowerValue = string.lower(Value)
+            for _, Term in ipairs(Terms) do
+                local Found = string.find(LowerValue, string.lower(Term), Cursor, true)
+                if Found and (not BestStart or Found < BestStart or (Found == BestStart and #Term > #BestTerm)) then
+                    BestStart, BestTerm = Found, Term
+                end
+            end
+            if not BestStart then table.insert(Result, EscapeRichText(Value:sub(Cursor))); break end
+            if BestStart > Cursor then table.insert(Result, EscapeRichText(Value:sub(Cursor, BestStart - 1))) end
+            table.insert(Result, '<font color="' .. ColorHex(HighlightColor) .. '">' .. EscapeRichText(Value:sub(BestStart, BestStart + #BestTerm - 1)) .. '</font>')
+            Cursor = BestStart + #BestTerm
+        end
+        return table.concat(Result)
+    end
 
-    local XSize, YSize = Library:GetTextBounds(Text, Library.Font, Library.FontSize)
+    local XSize, YSize = Library:GetTextBounds(PlainText, Library.Font, Library.FontSize)
     YSize = YSize + 7
 
     local BAR_THIN  = 3
@@ -7164,7 +7191,8 @@ function Library:Notify(Text, Time)
     local NotifyLabel = Library:CreateLabel({
         Position = UDim2.new(0, 14, 0, 0);
         Size     = UDim2.new(1, -26, 1, 0);
-        Text     = Text;
+        Text     = BuildHighlightedText(PlainText);
+        RichText = true;
         Font     = Library.FontMedium;
         TextXAlignment = (align == 'Center')
             and Enum.TextXAlignment.Center
@@ -7227,6 +7255,12 @@ function Library:CreateWindow(...)
     end
 
     if type(Config.Title) ~= 'string' then Config.Title = 'No title' end
+    if Config.NotifySide ~= nil then Library.NotifyConfig.BarSide = Config.NotifySide end
+    if type(Config.NotifyConfig) == 'table' then
+        Library:SetNotifyConfig(Config.NotifyConfig)
+    elseif Config.NotifySide ~= nil then
+        Library:SetNotifyConfig({ BarSide = Config.NotifySide })
+    end
     if type(Config.TabPadding) ~= 'number' then Config.TabPadding = 0 end
     if type(Config.MenuFadeTime) ~= 'number' then Config.MenuFadeTime = 0.2 end
 if Config.Subtitle ~= nil and type(Config.Subtitle) ~= 'string' then Config.Subtitle = nil end
