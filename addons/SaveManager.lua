@@ -1,20 +1,36 @@
 local httpService = game:GetService('HttpService')
 
 local SaveManager = {}
-SaveManager.Folder = 'AlacrityLibSettings'
+SaveManager.Folder = 'Velocity.cat'
 SaveManager.Ignore = {}
 SaveManager.Library = nil
 SaveManager.Parser = {
 	Toggle = {
-		Save = function(idx, object)
-			return { type = 'Toggle', idx = idx, value = object.Value }
-		end,
-		Load = function(idx, data)
-			if Toggles[idx] then
-				Toggles[idx]:SetValue(data.value)
-			end
-		end,
-	},
+    Save = function(idx, object)
+        local Data = { type = 'Toggle', idx = idx, value = object.Value }
+        local Bind = object.Bind
+        if Bind and Bind.Key ~= nil then
+            Data.key  = Bind.Key
+            Data.mode = Bind.Mode
+        end
+        return Data
+    end,
+    Load = function(idx, data)
+        local Toggle = Toggles[idx]
+        if not Toggle then return end
+
+        local Bind = Toggle.Bind
+        local Lib = getgenv().Library
+        if Bind and Lib and data.key ~= nil then
+            Lib:SetBindKey(Bind, data.key)
+            if data.mode ~= nil then
+                Lib:SetBindMode(Bind, data.mode)
+            end
+        end
+
+        Toggle:SetValue(data.value)
+    end,
+},
 	Slider = {
 		Save = function(idx, object)
 			return { type = 'Slider', idx = idx, value = tostring(object.Value) }
