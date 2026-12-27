@@ -1272,6 +1272,8 @@ function Library:ResolveBind(Obj)
     return nil;
 end;
 
+local HasKeyField = (Info.Key ~= nil) or (Info.BindKey ~= nil);
+
 function Library:CreateBind(Owner, Kind, Options)
     Options = Options or {};
     local Bind = {
@@ -5096,7 +5098,7 @@ end;
             local BadgeH = KH + 2;
             local BadgeX = 24 + DisplayedW + 4;
             local BadgeY = (16 - BadgeH) / 2;
-            local Show = (BadgeX + BadgeW < Width);
+            local Show = (Bind.Key ~= nil or Listening or (Toggle.HasKeyField and Bind.Key == nil)) and (BadgeX + BadgeW < Width);
             Badge.Position = UDim2.fromOffset(BadgeX, BadgeY);
             Badge.Size = UDim2.fromOffset(BadgeW, BadgeH);
             Badge.Visible = Show;
