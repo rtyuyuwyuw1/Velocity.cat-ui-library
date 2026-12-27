@@ -7116,9 +7116,14 @@ function Library:Notify(Text, Time)
                     BestStart, BestTerm = Found, Term
                 end
             end
-            if not BestStart then table.insert(Result, EscapeRichText(Value:sub(Cursor))); break end
-            if BestStart > Cursor then table.insert(Result, EscapeRichText(Value:sub(Cursor, BestStart - 1))) end
-            table.insert(Result, '<font color="' .. ColorHex(HighlightColor) .. '">' .. EscapeRichText(Value:sub(BestStart, BestStart + #BestTerm - 1)) .. '</font>')
+            if not BestStart then
+                Result[#Result + 1] = EscapeRichText(Value:sub(Cursor))
+                break
+            end
+            if BestStart > Cursor then
+                Result[#Result + 1] = EscapeRichText(Value:sub(Cursor, BestStart - 1))
+            end
+            Result[#Result + 1] = '<font color="' .. ColorHex(HighlightColor) .. '">' .. EscapeRichText(Value:sub(BestStart, BestStart + #BestTerm - 1)) .. '</font>'
             Cursor = BestStart + #BestTerm
         end
         return table.concat(Result)
