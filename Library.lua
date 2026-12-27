@@ -5096,7 +5096,7 @@ end;
             local BadgeH = KH + 2;
             local BadgeX = 24 + DisplayedW + 4;
             local BadgeY = (16 - BadgeH) / 2;
-            local Show = (Bind.Key ~= nil or Listening) and (BadgeX + BadgeW < Width);
+            local Show = (BadgeX + BadgeW < Width);
             Badge.Position = UDim2.fromOffset(BadgeX, BadgeY);
             Badge.Size = UDim2.fromOffset(BadgeW, BadgeH);
             Badge.Visible = Show;
