@@ -1,5 +1,5 @@
 local ThemeManager = {}
-ThemeManager.Folder = 'AlacrityLibSettings'
+ThemeManager.Folder = 'Velocity.cat'
 ThemeManager.Library = nil
 ThemeManager.DefaultTheme = 'Default'
 
@@ -62,6 +62,10 @@ end
 function ThemeManager:LoadDefault()
 	assert(self.Library, 'Must set ThemeManager.Library first!')
 	local Name = self.DefaultTheme or 'Default'
+	if Name == 'Default' then
+		self.Library:ApplyThemePreset(1, true)
+		return
+	end
 	if not self:ApplyTheme(Name) then
 		self.Library:ApplyThemePreset(1, true)
 	end
