@@ -46,6 +46,10 @@ local Library = {
     FontFaceBold = nil,
     UseInterFont = false,
     FontSize = 15,
+    InterBoundsHeightSemiBold = 2958,
+    InterBoundsHeightBold = 2968,
+    HudTextWidths = {},
+    HudTextPending = {},
 
     Transparency = {
         Window = 1 - 175 / 255,
@@ -440,6 +444,8 @@ function Library:SetupFonts()
     if not Library.FontFaceBold then
         Library.FontFaceBold = Library.FontFace;
     end;
+    Library.HudTextWidths = {};
+    Library.HudTextPending = {};
     Library.UseInterFont = Library.FontFace ~= nil;
 end;
 
@@ -2150,7 +2156,107 @@ function Library:MeasureInterText(Text, Size, Bold)
     if Total > MaxTotal then
         MaxTotal = Total;
     end;
-    return math.ceil(MaxTotal * ((Size or Library.FontSize) + 0.5) / 2478);
+    local Divisor = Bold and (Library.InterBoundsHeightBold or 2968) or (Library.InterBoundsHeightSemiBold or 2958);
+    return math.ceil(MaxTotal * (Size or Library.FontSize) / Divisor);
+end;
+
+function Library:GetHudTextBucket(Root, Face, Size)
+    local FaceMap = Root[Face];
+    if not FaceMap then
+        FaceMap = {};
+        Root[Face] = FaceMap;
+    end;
+    local SizeMap = FaceMap[Size];
+    if not SizeMap then
+        SizeMap = {};
+        FaceMap[Size] = SizeMap;
+    end;
+    return SizeMap;
+end;
+
+function Library:ResetHudTextWidths()
+    Library.HudTextWidths = {};
+    Library.HudTextPending = {};
+end;
+
+function Library:RequestHudTextWidth(Text, Size, Face)
+    if type(Text) ~= 'string' or Text == '' or not Face then
+        return;
+    end;
+    local Supported = false;
+    pcall(function()
+        Supported = type(TextService.GetTextBoundsAsync) == 'function';
+    end);
+    if not Supported then
+        return;
+    end;
+    local Cache = Library:GetHudTextBucket(Library.HudTextWidths, Face, Size);
+    if Cache[Text] ~= nil then
+        return;
+    end;
+    local Pending = Library:GetHudTextBucket(Library.HudTextPending, Face, Size);
+    if Pending[Text] ~= nil then
+        return;
+    end;
+    Pending[Text] = true;
+    local Ok = pcall(function()
+        task.spawn(function()
+            local Width = nil;
+            pcall(function()
+                local Params = Instance.new('GetTextBoundsParams');
+                Params.Text = Text;
+                Params.Font = Face;
+                Params.Size = Size;
+                Params.Width = 0;
+                pcall(function()
+                    Params.RichText = false;
+                end);
+                local OkBounds, Bounds = pcall(function()
+                    return TextService:GetTextBoundsAsync(Params);
+                end);
+                if OkBounds and Bounds and type(Bounds.X) == 'number' and Bounds.X >= 0 then
+                    Width = math.ceil(Bounds.X - 0.001);
+                end;
+                pcall(function()
+                    Params:Destroy();
+                end);
+            end);
+            if Width ~= nil then
+                Cache[Text] = Width;
+                Pending[Text] = nil;
+            else
+                Pending[Text] = 'failed';
+            end;
+        end);
+    end);
+    if not Ok then
+        Pending[Text] = 'failed';
+    end;
+end;
+
+function Library:MeasureHudText(Text, Size, Bold)
+    Text = tostring(Text or '');
+    Size = Size or Library.FontSize;
+    if Text == '' then
+        return 0;
+    end;
+    local Face = Library.FontFace;
+    if Bold then
+        Face = Library.FontFaceBold or Face;
+    end;
+    if not Face then
+        return Library:GetTextBounds(Text, Bold and Library.FontBold or Library.Font, Size);
+    end;
+    local Cache = Library:GetHudTextBucket(Library.HudTextWidths, Face, Size);
+    local Width = Cache[Text];
+    if Width == nil then
+        Library:RequestHudTextWidth(Text, Size, Face);
+        Width = Cache[Text];
+        if Width == nil then
+            Width = Library:GetTextBounds(Text, Bold and Library.FontBold or Library.Font, Size);
+        end;
+    end;
+    return Width;
 end;
 
 function Library:GetTextBounds(Text, Font, Size, Resolution)
@@ -6315,8 +6421,7 @@ do
         local FontSize = Library.FontSize;
 
         local function Measure(Text)
-            local W, H = Library:GetTextBounds(Text, Library.Font, FontSize);
-            return W, H;
+            return Library:MeasureHudText(Text, FontSize, false);
         end;
 
         local TimeText = os.date('%H:%M');
@@ -6746,8 +6851,7 @@ do
         local Accent = Library.AccentColor;
         local FontSize = Library.FontSize;
         local function Measure(Text)
-            local W, H = Library:GetTextBounds(Text, Library.Font, FontSize);
-            return W, H;
+            return Library:MeasureHudText(Text, FontSize, false);
         end;
 
         KeybindOuter.Visible = true;
