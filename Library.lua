@@ -910,7 +910,7 @@ end;
 Library.NormalizeBindKey = NormalizeBindKey;
 
 local function BindKeyName(Key)
-    if Key == nil or Key == '' then
+    if Key == nil or Key == '' or Key == 'None' or Key == 'none' then
         return 'none';
     end;
     return tostring(Key);
@@ -3677,7 +3677,7 @@ end);
             _syncing = false;
         };
         local Bind = Library:CreateBind(KeyPicker, 'keypicker', {
-            Key = Info.Default or Info.Key;
+            Key = Info.Default or Info.Key or 'None';
             Mode = BindModeFromLegacy(KeyPicker.Mode);
             Label = Info.Text or tostring(Idx);
             NoHUD = Info.NoUI or Info.NoHUD or false;
@@ -5764,8 +5764,8 @@ end);
             local Ease = Library:OutCubic(Value);
             local Count = #DropdownItems;
             for Index, Item in ipairs(DropdownItems) do
-                local Delay = Count > 1 and (0.5 * Index / (Count - 1)) or 0;
-                local Progress = math.clamp((Value - Delay) / 0.5, 0, 1);
+                local Delay = Count > 1 and (0.35 * (Index - 1) / (Count - 1)) or 0;
+                local Progress = math.clamp((Value - Delay) / 0.65, 0, 1);
                 Item.Progress = math.min(Item.Progress + 18 * Delta, Progress);
                 local ItemEase = Library:OutCubic(Item.Progress);
                 local ItemAlpha = ItemEase * Ease;
