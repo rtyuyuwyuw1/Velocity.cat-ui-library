@@ -6263,7 +6263,9 @@ do
             end
         end
         Library_UpdateNotifAlignment()
-        Library:SetNotifyTransparency(Library.NotifyConfig.Transparency or 0)
+        if type(Library.SetNotifyTransparency) == 'function' then
+            Library:SetNotifyTransparency(Library.NotifyConfig.Transparency or 0)
+        end
     end
     Library_UpdateNotifAlignment()
 
