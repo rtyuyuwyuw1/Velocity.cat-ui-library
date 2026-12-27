@@ -5051,7 +5051,10 @@ end);
             ZIndex = 9;
             Parent = ToggleOuter;
         });
-
+local BindKey = Info.Key or Info.BindKey;
+if BindKey == 'None' or BindKey == 'none' or BindKey == '' then
+    BindKey = nil;
+end;
         local Bind = Library:CreateBind(Toggle, 'toggle', {
             Key = Info.Key or Info.BindKey;
             Mode = Info.BindMode or Info.Mode;
@@ -5080,7 +5083,7 @@ end);
                 return;
             end;
             local Listening = Library.ListeningBind == Bind;
-            local BadgeText = Listening and '...' or BindKeyName(Bind.Key);
+            local BadgeText = Listening and '...' or (BindKeyName(Bind.Key) or '');
             local KW, KH = Library:GetTextBounds(BadgeText, Library.Font, Library.FontSize);
             local LabelFull = Library:GetTextBounds(ToggleLabel.Text or Info.Text or '', Library.Font, Library.FontSize);
             local Width = Container.AbsoluteSize.X;
