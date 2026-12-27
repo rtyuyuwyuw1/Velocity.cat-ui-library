@@ -6673,19 +6673,33 @@ do
         Parent = Header;
     });
     Library:AddCorner(IconBox, 6);
-    local IconGlyph = Library:CreateLabel({
+    local IconHost = Library:Create('Frame', {
         BackgroundTransparency = 1;
-        Position = UDim2.fromOffset(1, 0);
-        Size = UDim2.fromOffset(18, 20);
-        Text = '⌨';
-        TextSize = 14;
-        TextColor3 = Library.MainColor;
-        TextXAlignment = Enum.TextXAlignment.Center;
-        TextYAlignment = Enum.TextYAlignment.Center;
+        BorderSizePixel = 0;
+        Position = UDim2.fromOffset(4, 5);
+        Size = UDim2.fromOffset(12, 12);
         ZIndex = 103;
         Parent = IconBox;
     });
-    Library:RemoveFromRegistry(IconGlyph);
+    local IconDots = {};
+    local IconDotLayout = {
+        { 0, 1 }, { 3.3, 1 }, { 6.6, 1 }, { 9.9, 1 };
+        { 0, 4.3 }, { 3.3, 4.3 }, { 6.6, 4.3 }, { 9.9, 4.3 };
+        { 0, 7.6 }, { 3.3, 7.6 }, { 6.6, 7.6, 5.4 };
+    };
+    for _, Layout in ipairs(IconDotLayout) do
+        local Dot = Library:Create('Frame', {
+            BackgroundColor3 = Library.MainColor;
+            BackgroundTransparency = 0;
+            BorderSizePixel = 0;
+            Position = UDim2.fromOffset(Layout[1], Layout[2]);
+            Size = UDim2.fromOffset(Layout[3] or 2.1, 2.1);
+            ZIndex = 103;
+            Parent = IconHost;
+        });
+        Library:AddCorner(Dot, 1);
+        table.insert(IconDots, Dot);
+    end;
     local HeaderPill = Library:Create('Frame', {
         Name = 'HeaderPill';
         BackgroundColor3 = Library.MainColor;
