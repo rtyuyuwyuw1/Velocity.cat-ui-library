@@ -7092,8 +7092,10 @@ function Library:Notify(Text, Time)
     local HighlightTerms = cfg.HighlightText
     if type(HighlightTerms) == 'string' then HighlightTerms = { HighlightTerms } end
 
-    local accent = Library.AccentColor or Color3.fromRGB(173, 192, 255)
-    local HighlightColor = cfg.HighlightColor or accent
+    local Main = Library.MainColor or Color3.fromRGB(17, 17, 17)
+    local Back = Library.BackgroundColor or Color3.fromRGB(31, 31, 35)
+    local Accent = Library.AccentColor or Color3.fromRGB(173, 192, 255)
+    local HighlightColor = cfg.HighlightColor or Accent
 
     local function EscapeRichText(Value)
         return tostring(Value)
@@ -7113,15 +7115,11 @@ function Library:Notify(Text, Time)
         )
     end
 
-    local function TintAccent(baseColor, accentColor, amount)
-        return baseColor:Lerp(accentColor, amount)
-    end
-
     local function BuildHighlightedText(Value)
-        local currentAccent = Library.AccentColor or accent
-        local dimColor = TintAccent(Color3.fromRGB(155, 162, 180), currentAccent, 0.35)
+        local currentAccent = Library.AccentColor or Accent
+        local baseDimColor = currentAccent:Lerp(Main, 0.35)
         local hiColor = cfg.HighlightColor or currentAccent
-        local baseDimHex = ColorHex(dimColor)
+        local baseDimHex = ColorHex(baseDimColor)
         local hiHex = ColorHex(hiColor)
 
         if type(HighlightTerms) ~= 'table' then
@@ -7161,88 +7159,49 @@ function Library:Notify(Text, Time)
     end
 
     local XSize, YSize = Library:GetTextBounds(PlainText, Library.Font, Library.FontSize)
-    local barHeight = math.max(26, YSize + 10)
-    local badgeWidth = barHeight
-    local padX = 10
-    local textWidth = XSize + padX * 2
-    local totalWidth = badgeWidth + textWidth
+    local barHeight = math.max(24, YSize + 8)
+    local pad = 2
+    local badgeWidth = barHeight - pad * 2
+    local textPadX = 8
+    local textWidth = XSize + textPadX * 2
+    local totalWidth = pad + badgeWidth + pad + textWidth + pad
 
     local outerAnchor = (align == 'Center') and Vector2.new(0.5, 0)
         or ((align == 'Right') and Vector2.new(1, 0) or Vector2.new(0, 0))
-    local slideFromX = (align == 'Right') and (totalWidth + 140) or -(totalWidth + 140)
+    local baseScaleX = (align == 'Center') and 0.5 or ((align == 'Right') and 1 or 0)
+    local slideFromX = (align == 'Right') and (totalWidth + 120) or -(totalWidth + 120)
 
     local userTransp = math.clamp(cfg.Transparency or 0, 0, 0.95)
-    local bodyBgTransp = math.clamp(math.max(userTransp, 0.22), 0, 0.95)
-    local badgeBgTransp = math.clamp(math.max(userTransp, 0.35), 0, 0.95)
-    local borderTransp = math.clamp(math.max(userTransp, 0.45), 0, 1)
+    local outerBgTransp = math.clamp(math.max(userTransp, 1 - 175 / 255), 0, 0.95)
+    local pillBgTransp = math.clamp(math.max(userTransp, 1 - 82 / 255), 0, 0.95)
+    local badgeBgTransp = math.clamp(userTransp, 0, 0.95)
 
-    local NotifySlot = Library:Create('Frame', {
-        BackgroundTransparency = 1;
-        BorderSizePixel = 0;
-        Size = UDim2.new(0, totalWidth, 0, barHeight);
-        ClipsDescendants = false;
-        ZIndex = 100;
-        Parent = Library.NotificationArea;
-    })
-
-    local NotifyBody = Library:Create('Frame', {
-        BackgroundColor3 = TintAccent(Color3.fromRGB(20, 22, 28), accent, 0.14);
+    local NotifyOuter = Library:Create('Frame', {
+        BackgroundColor3 = Back;
         BackgroundTransparency = 1;
         AnchorPoint = outerAnchor;
         BorderSizePixel = 0;
-        Position = UDim2.new(
-            (align == 'Center') and 0.5 or ((align == 'Right') and 1 or 0),
-            slideFromX,
-            0,
-            0
-        );
-        Size = UDim2.new(0, totalWidth, 0, barHeight);
-        ClipsDescendants = true;
-        ZIndex = 101;
-        Parent = NotifySlot;
+        Position = UDim2.new(baseScaleX, slideFromX, 0, 0);
+        Size = UDim2.fromOffset(totalWidth, barHeight);
+        ZIndex = 100;
+        Parent = Library.NotificationArea;
     })
-    Library:AddCorner(NotifyBody, 6)
-    Library:AddToRegistry(NotifyBody, {
-        BackgroundColor3 = function()
-            return TintAccent(Color3.fromRGB(20, 22, 28), Library.AccentColor or accent, 0.14)
-        end;
-    })
-
-    local BodyStroke = Library:Create('UIStroke', {
-        Color = accent;
-        Transparency = 1;
-        Thickness = 1;
-        Parent = NotifyBody;
-    })
-    Library:AddToRegistry(BodyStroke, { Color = 'AccentColor' })
+    Library:AddCorner(NotifyOuter, 8)
+    Library:AddToRegistry(NotifyOuter, { BackgroundColor3 = 'BackgroundColor' })
 
     local IconBadge = Library:Create('Frame', {
-        BackgroundColor3 = TintAccent(Color3.fromRGB(32, 36, 48), accent, 0.32);
+        BackgroundColor3 = Accent;
         BackgroundTransparency = 1;
         BorderSizePixel = 0;
-        Position = UDim2.fromOffset(0, 0);
-        Size = UDim2.fromOffset(badgeWidth, barHeight);
+        Position = UDim2.fromOffset(pad, pad);
+        Size = UDim2.fromOffset(badgeWidth, badgeWidth);
         ZIndex = 102;
-        Parent = NotifyBody;
+        Parent = NotifyOuter;
     })
-    Library:AddToRegistry(IconBadge, {
-        BackgroundColor3 = function()
-            return TintAccent(Color3.fromRGB(32, 36, 48), Library.AccentColor or accent, 0.32)
-        end;
-    })
+    Library:AddCorner(IconBadge, 6)
+    Library:AddToRegistry(IconBadge, { BackgroundColor3 = 'AccentColor' })
 
-    local Divider = Library:Create('Frame', {
-        BackgroundColor3 = accent;
-        BackgroundTransparency = 1;
-        BorderSizePixel = 0;
-        Position = UDim2.fromOffset(badgeWidth, 4);
-        Size = UDim2.fromOffset(1, math.max(1, barHeight - 8));
-        ZIndex = 102;
-        Parent = NotifyBody;
-    })
-    Library:AddToRegistry(Divider, { BackgroundColor3 = 'AccentColor' })
-
-    local circleDiameter = math.max(12, badgeWidth - 8)
+    local circleDiameter = math.max(12, badgeWidth - 6)
     local circleOffset = math.floor((badgeWidth - circleDiameter) * 0.5)
     local ProfileRing = Library:Create('Frame', {
         BackgroundTransparency = 1;
@@ -7255,18 +7214,18 @@ function Library:Notify(Text, Time)
     Library:AddCorner(ProfileRing, circleDiameter)
 
     local ProfileRingStroke = Library:Create('UIStroke', {
-        Color = accent;
+        Color = Main;
         Transparency = 1;
         Thickness = 1.25;
         Parent = ProfileRing;
     })
-    Library:AddToRegistry(ProfileRingStroke, { Color = 'AccentColor' })
+    Library:AddToRegistry(ProfileRingStroke, { Color = 'MainColor' })
 
     local headSize = math.max(4, math.floor(circleDiameter * 0.30))
     local headX = math.floor((circleDiameter - headSize) * 0.5)
     local headY = math.max(2, math.floor(circleDiameter * 0.22))
     local ProfileHead = Library:Create('Frame', {
-        BackgroundColor3 = accent;
+        BackgroundColor3 = Main;
         BackgroundTransparency = 1;
         BorderSizePixel = 0;
         Position = UDim2.fromOffset(headX, headY);
@@ -7275,14 +7234,14 @@ function Library:Notify(Text, Time)
         Parent = ProfileRing;
     })
     Library:AddCorner(ProfileHead, headSize)
-    Library:AddToRegistry(ProfileHead, { BackgroundColor3 = 'AccentColor' })
+    Library:AddToRegistry(ProfileHead, { BackgroundColor3 = 'MainColor' })
 
     local shoulderW = math.max(6, math.floor(circleDiameter * 0.54))
     local shoulderH = math.max(3, math.floor(circleDiameter * 0.26))
     local shoulderX = math.floor((circleDiameter - shoulderW) * 0.5)
     local shoulderY = headY + headSize + 1
     local ProfileShoulders = Library:Create('Frame', {
-        BackgroundColor3 = accent;
+        BackgroundColor3 = Main;
         BackgroundTransparency = 1;
         BorderSizePixel = 0;
         ClipsDescendants = true;
@@ -7292,126 +7251,66 @@ function Library:Notify(Text, Time)
         Parent = ProfileRing;
     })
     Library:AddCorner(ProfileShoulders, math.floor(shoulderW * 0.5))
-    Library:AddToRegistry(ProfileShoulders, { BackgroundColor3 = 'AccentColor' })
+    Library:AddToRegistry(ProfileShoulders, { BackgroundColor3 = 'MainColor' })
 
-    local TextArea = Library:Create('Frame', {
+    local TextPill = Library:Create('Frame', {
+        BackgroundColor3 = Main;
         BackgroundTransparency = 1;
         BorderSizePixel = 0;
-        Position = UDim2.fromOffset(badgeWidth, 0);
-        Size = UDim2.fromOffset(textWidth, barHeight);
+        Position = UDim2.fromOffset(pad + badgeWidth + pad, pad);
+        Size = UDim2.fromOffset(textWidth, badgeWidth);
         ZIndex = 102;
-        Parent = NotifyBody;
+        Parent = NotifyOuter;
     })
+    Library:AddCorner(TextPill, 6)
+    Library:AddToRegistry(TextPill, { BackgroundColor3 = 'MainColor' })
 
     local NotifyLabel = Library:CreateLabel({
-        Position = UDim2.fromOffset(padX, 0);
-        Size = UDim2.new(1, -padX * 2, 1, 0);
+        Position = UDim2.fromOffset(textPadX, 0);
+        Size = UDim2.new(1, -textPadX * 2, 1, 0);
         Text = BuildHighlightedText(PlainText);
         RichText = true;
         Font = Library.FontMedium;
         TextXAlignment = Enum.TextXAlignment.Left;
         TextSize = Library.FontSize;
+        TextColor3 = Accent;
         TextTransparency = 1;
         ZIndex = 103;
-        Parent = TextArea;
+        Parent = TextPill;
     })
+    Library:RemoveFromRegistry(NotifyLabel)
 
-    local targetPos = UDim2.new(
-        (align == 'Center') and 0.5 or ((align == 'Right') and 1 or 0),
-        0,
-        0,
-        0
-    )
-
-    local enterMove = TweenService:Create(
-        NotifyBody,
+    TweenService:Create(
+        NotifyOuter,
         TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-        { Position = targetPos }
-    )
-    local enterBodyBg = TweenService:Create(
-        NotifyBody,
-        TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-        { BackgroundTransparency = bodyBgTransp }
-    )
-    local enterBadgeBg = TweenService:Create(
-        IconBadge,
-        TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-        { BackgroundTransparency = badgeBgTransp }
-    )
-    local enterStroke = TweenService:Create(
-        BodyStroke,
-        TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-        { Transparency = borderTransp }
-    )
-    local enterDivider = TweenService:Create(
-        Divider,
-        TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-        { BackgroundTransparency = math.clamp(borderTransp + 0.15, 0, 1) }
-    )
-    local enterRing = TweenService:Create(
-        ProfileRingStroke,
-        TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-        { Transparency = 0.05 }
-    )
-    local enterHead = TweenService:Create(
-        ProfileHead,
-        TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-        { BackgroundTransparency = 0 }
-    )
-    local enterShoulders = TweenService:Create(
-        ProfileShoulders,
-        TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-        { BackgroundTransparency = 0 }
-    )
-    local enterLabel = TweenService:Create(
-        NotifyLabel,
-        TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-        { TextTransparency = 0 }
-    )
-
-    enterMove:Play()
-    enterBodyBg:Play()
-    enterBadgeBg:Play()
-    enterStroke:Play()
-    enterDivider:Play()
-    enterRing:Play()
-    enterHead:Play()
-    enterShoulders:Play()
-    enterLabel:Play()
+        { Position = UDim2.new(baseScaleX, 0, 0, 0) }
+    ):Play()
+    TweenService:Create(NotifyOuter, TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = outerBgTransp }):Play()
+    TweenService:Create(IconBadge, TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = badgeBgTransp }):Play()
+    TweenService:Create(TextPill, TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = pillBgTransp }):Play()
+    TweenService:Create(ProfileRingStroke, TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 0 }):Play()
+    TweenService:Create(ProfileHead, TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0 }):Play()
+    TweenService:Create(ProfileShoulders, TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 0 }):Play()
+    TweenService:Create(NotifyLabel, TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { TextTransparency = 0 }):Play()
 
     task.delay(Time or 5, function()
-        if not NotifySlot or not NotifySlot.Parent then return end
-        local fadeTime = 0.30
-        local fadeInfo = TweenInfo.new(fadeTime, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+        if not NotifyOuter or not NotifyOuter.Parent then return end
+        local fadeInfo = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
-        TweenService:Create(NotifyBody, fadeInfo, {
-            Position = UDim2.new(
-                (align == 'Center') and 0.5 or ((align == 'Right') and 1 or 0),
-                slideFromX * 0.6,
-                0,
-                0
-            ),
-            BackgroundTransparency = 1
-        }):Play()
+        TweenService:Create(NotifyOuter, fadeInfo, { BackgroundTransparency = 1 }):Play()
         TweenService:Create(IconBadge, fadeInfo, { BackgroundTransparency = 1 }):Play()
-        TweenService:Create(BodyStroke, fadeInfo, { Transparency = 1 }):Play()
-        TweenService:Create(Divider, fadeInfo, { BackgroundTransparency = 1 }):Play()
+        TweenService:Create(TextPill, fadeInfo, { BackgroundTransparency = 1 }):Play()
         TweenService:Create(ProfileRingStroke, fadeInfo, { Transparency = 1 }):Play()
         TweenService:Create(ProfileHead, fadeInfo, { BackgroundTransparency = 1 }):Play()
         TweenService:Create(ProfileShoulders, fadeInfo, { BackgroundTransparency = 1 }):Play()
-        TweenService:Create(NotifyLabel, fadeInfo, { TextTransparency = 1 }):Play()
+        local fadeLabel = TweenService:Create(NotifyLabel, fadeInfo, { TextTransparency = 1 })
+        fadeLabel:Play()
 
-        task.wait(fadeTime)
-        if NotifySlot and NotifySlot.Parent then
-            local collapse = TweenService:Create(
-                NotifySlot,
-                TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-                { Size = UDim2.new(0, totalWidth, 0, 0) }
-            )
-            collapse:Play()
-            collapse.Completed:Wait()
-            NotifySlot:Destroy()
-        end
+        fadeLabel.Completed:Once(function()
+            if NotifyOuter and NotifyOuter.Parent then
+                NotifyOuter:Destroy()
+            end
+        end)
     end)
 end
 
