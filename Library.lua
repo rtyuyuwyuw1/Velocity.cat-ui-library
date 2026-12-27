@@ -106,8 +106,8 @@ local Library = {
     NotifyConfig = {
         Alignment = 'Left';
         BarSide   = 'Left';
-        PositionX = 0;
-        PositionY = 40;
+        PositionX = 10;
+        PositionY = 10;
         Transparency = 0;
         HighlightText = {}; -- string or array of strings to highlight in notifications
         HighlightColor = nil; -- defaults to the current AccentColor
@@ -6229,8 +6229,9 @@ end;
 do
     Library.NotificationArea = Library:Create('Frame', {
         BackgroundTransparency = 1;
-        Position = UDim2.new(0, Library.NotifyConfig.PositionX, 0, Library.NotifyConfig.PositionY);
-        Size = UDim2.new(0, 300, 1, -Library.NotifyConfig.PositionY);
+        Position = UDim2.new(0, 10, 0, 10);
+        Size = UDim2.new(1, -20, 1, -10);
+        ClipsDescendants = false;
         ZIndex = 100;
         Parent = ScreenGui;
     });
@@ -6245,13 +6246,25 @@ do
         local area = Library.NotificationArea
         local layout = Library.NotifLayout
         local align = cfg.Alignment or 'Left'
-        local xScale = align == 'Center' and 0.5 or (align == 'Right' and 1 or 0)
+        local marginX = cfg.PositionX ~= nil and cfg.PositionX or 10
+        local marginY = cfg.PositionY ~= nil and cfg.PositionY or 10
 
-        area.Position = UDim2.new(xScale, cfg.PositionX or 0, 0, cfg.PositionY or 40)
-        area.Size = UDim2.new(0, 300, 1, -(cfg.PositionY or 40))
-        area.AnchorPoint = Vector2.new(xScale, 0)
-        layout.HorizontalAlignment = align == 'Center' and Enum.HorizontalAlignment.Center
-            or (align == 'Right' and Enum.HorizontalAlignment.Right or Enum.HorizontalAlignment.Left)
+        if align == 'Right' then
+            area.AnchorPoint = Vector2.new(1, 0)
+            area.Position = UDim2.new(1, -marginX, 0, marginY)
+            area.Size = UDim2.new(0, 320, 1, -marginY)
+            layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+        elseif align == 'Center' then
+            area.AnchorPoint = Vector2.new(0.5, 0)
+            area.Position = UDim2.new(0.5, marginX, 0, marginY)
+            area.Size = UDim2.new(0, 320, 1, -marginY)
+            layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+        else
+            area.AnchorPoint = Vector2.new(0, 0)
+            area.Position = UDim2.new(0, marginX, 0, marginY)
+            area.Size = UDim2.new(0, 320, 1, -marginY)
+            layout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+        end
     end
     Library.UpdateNotifAlignment = Library_UpdateNotifAlignment
     function Library:SetNotifyConfig(Options)
@@ -7166,25 +7179,32 @@ function Library:Notify(Text, Time)
     local textWidth = XSize + textPadX * 2
     local totalWidth = pad + badgeWidth + pad + textWidth + pad
 
-    local outerAnchor = (align == 'Center') and Vector2.new(0.5, 0)
-        or ((align == 'Right') and Vector2.new(1, 0) or Vector2.new(0, 0))
-    local baseScaleX = (align == 'Center') and 0.5 or ((align == 'Right') and 1 or 0)
-    local slideFromX = (align == 'Right') and (totalWidth + 120) or -(totalWidth + 120)
+    local anchorX = (align == 'Center') and 0.5 or ((align == 'Right') and 1 or 0)
+    local offscreenOffset = (align == 'Right') and (totalWidth + 32) or -(totalWidth + 32)
 
     local userTransp = math.clamp(cfg.Transparency or 0, 0, 0.95)
     local outerBgTransp = math.clamp(math.max(userTransp, 1 - 175 / 255), 0, 0.95)
     local pillBgTransp = math.clamp(math.max(userTransp, 1 - 82 / 255), 0, 0.95)
     local badgeBgTransp = math.clamp(userTransp, 0, 0.95)
 
+    local NotifySlot = Library:Create('Frame', {
+        BackgroundTransparency = 1;
+        BorderSizePixel = 0;
+        Size = UDim2.new(1, 0, 0, barHeight);
+        ClipsDescendants = false;
+        ZIndex = 100;
+        Parent = Library.NotificationArea;
+    })
+
     local NotifyOuter = Library:Create('Frame', {
         BackgroundColor3 = Back;
         BackgroundTransparency = 1;
-        AnchorPoint = outerAnchor;
+        AnchorPoint = Vector2.new(anchorX, 0);
         BorderSizePixel = 0;
-        Position = UDim2.new(baseScaleX, slideFromX, 0, 0);
+        Position = UDim2.new(anchorX, offscreenOffset, 0, 0);
         Size = UDim2.fromOffset(totalWidth, barHeight);
-        ZIndex = 100;
-        Parent = Library.NotificationArea;
+        ZIndex = 101;
+        Parent = NotifySlot;
     })
     Library:AddCorner(NotifyOuter, 8)
     Library:AddToRegistry(NotifyOuter, { BackgroundColor3 = 'BackgroundColor' })
@@ -7201,11 +7221,12 @@ function Library:Notify(Text, Time)
     Library:AddCorner(IconBadge, 6)
     Library:AddToRegistry(IconBadge, { BackgroundColor3 = 'AccentColor' })
 
-    local circleDiameter = math.max(12, badgeWidth - 6)
+    local circleDiameter = math.max(10, math.floor(badgeWidth * 0.58))
     local circleOffset = math.floor((badgeWidth - circleDiameter) * 0.5)
     local ProfileRing = Library:Create('Frame', {
         BackgroundTransparency = 1;
         BorderSizePixel = 0;
+        ClipsDescendants = true;
         Position = UDim2.fromOffset(circleOffset, circleOffset);
         Size = UDim2.fromOffset(circleDiameter, circleDiameter);
         ZIndex = 103;
@@ -7216,14 +7237,14 @@ function Library:Notify(Text, Time)
     local ProfileRingStroke = Library:Create('UIStroke', {
         Color = Main;
         Transparency = 1;
-        Thickness = 1.25;
+        Thickness = 1.15;
         Parent = ProfileRing;
     })
     Library:AddToRegistry(ProfileRingStroke, { Color = 'MainColor' })
 
-    local headSize = math.max(4, math.floor(circleDiameter * 0.30))
+    local headSize = math.max(3, math.floor(circleDiameter * 0.34))
     local headX = math.floor((circleDiameter - headSize) * 0.5)
-    local headY = math.max(2, math.floor(circleDiameter * 0.22))
+    local headY = math.max(1, math.floor(circleDiameter * 0.22))
     local ProfileHead = Library:Create('Frame', {
         BackgroundColor3 = Main;
         BackgroundTransparency = 1;
@@ -7236,15 +7257,14 @@ function Library:Notify(Text, Time)
     Library:AddCorner(ProfileHead, headSize)
     Library:AddToRegistry(ProfileHead, { BackgroundColor3 = 'MainColor' })
 
-    local shoulderW = math.max(6, math.floor(circleDiameter * 0.54))
-    local shoulderH = math.max(3, math.floor(circleDiameter * 0.26))
+    local shoulderW = math.max(5, math.floor(circleDiameter * 0.68))
+    local shoulderH = math.max(4, math.floor(circleDiameter * 0.42))
     local shoulderX = math.floor((circleDiameter - shoulderW) * 0.5)
-    local shoulderY = headY + headSize + 1
+    local shoulderY = headY + headSize
     local ProfileShoulders = Library:Create('Frame', {
         BackgroundColor3 = Main;
         BackgroundTransparency = 1;
         BorderSizePixel = 0;
-        ClipsDescendants = true;
         Position = UDim2.fromOffset(shoulderX, shoulderY);
         Size = UDim2.fromOffset(shoulderW, shoulderH);
         ZIndex = 104;
@@ -7283,7 +7303,7 @@ function Library:Notify(Text, Time)
     TweenService:Create(
         NotifyOuter,
         TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-        { Position = UDim2.new(baseScaleX, 0, 0, 0) }
+        { Position = UDim2.new(anchorX, 0, 0, 0) }
     ):Play()
     TweenService:Create(NotifyOuter, TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = outerBgTransp }):Play()
     TweenService:Create(IconBadge, TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = badgeBgTransp }):Play()
@@ -7294,7 +7314,7 @@ function Library:Notify(Text, Time)
     TweenService:Create(NotifyLabel, TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { TextTransparency = 0 }):Play()
 
     task.delay(Time or 5, function()
-        if not NotifyOuter or not NotifyOuter.Parent then return end
+        if not NotifySlot or not NotifySlot.Parent then return end
         local fadeInfo = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
         TweenService:Create(NotifyOuter, fadeInfo, { BackgroundTransparency = 1 }):Play()
@@ -7307,8 +7327,8 @@ function Library:Notify(Text, Time)
         fadeLabel:Play()
 
         fadeLabel.Completed:Once(function()
-            if NotifyOuter and NotifyOuter.Parent then
-                NotifyOuter:Destroy()
+            if NotifySlot and NotifySlot.Parent then
+                NotifySlot:Destroy()
             end
         end)
     end)
