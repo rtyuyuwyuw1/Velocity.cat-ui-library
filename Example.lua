@@ -21,19 +21,19 @@ local Window = Library:CreateWindow({
 local BlurModule = Library:CreateBlurModule(Window.Inner)
 
 local Tabs = {
-	Combat = Window:AddTab("Combat"),
-	Misc = Window:AddTab("Misc"),
-	Config = Window:AddTab("Config"),
+	Combat = Window:AddTab("combat"),
+	Misc = Window:AddTab("misc"),
+	Config = Window:AddTab("config"),
 }
 
-local AimbotSub = Tabs.Combat:AddSection("Aimbot")
-local SilentSub = Tabs.Combat:AddSection("Silent")
+local AimbotSub = Tabs.Combat:AddSection("aimbot")
+local SilentSub = Tabs.Combat:AddSection("silent")
 
-local AimbotLeft = AimbotSub:AddLeftCard("Main")
+local AimbotLeft = AimbotSub:AddLeftCard("main")
 
 local AimbotToggle = AimbotLeft:AddToggle("AimbotToggle", {
-	Text = "Enable Aimbot",
-	Tooltip = "Turns aimbot on/off",
+	Text = "aimbot",
+	Tooltip = "enables aimbot",
 	Default = false,
 	Key = "E",
 	Mode = "toggle",
@@ -43,19 +43,20 @@ local AimbotToggle = AimbotLeft:AddToggle("AimbotToggle", {
 })
 
 AimbotLeft:AddSlider("AimbotFOV", {
-	Text = "FOV",
+	Text = "fov",
 	Default = 120,
 	Min = 10,
 	Max = 360,
 	Rounding = 0,
+	Unit = "°",
 	Callback = function(Value)
 		print("[cb] FOV:", Value)
 	end,
 })
 
 AimbotLeft:AddDropdown("AimbotPart", {
-	Text = "Target Part",
-	Values = { "Head", "Torso", "Nearest" },
+	Text = "part",
+	Values = { "head", "torso", "nearest" },
 	Default = 1,
 	Multi = false,
 	Callback = function(Value)
@@ -66,45 +67,43 @@ AimbotLeft:AddDropdown("AimbotPart", {
 local AimbotPopup = AimbotLeft:AddPopup("AimbotPopup", 200)
 
 AimbotPopup:AddToggle("AimbotPopupCircle", {
-	Text = "Show FOV Circle",
+	Text = "show fov",
 	Default = true,
 })
 
 AimbotPopup:AddSlider("AimbotPopupSmoothing", {
-	Text = "Smoothing",
+	Text = "smoothness",
 	Default = 5,
 	Min = 1,
 	Max = 20,
 	Rounding = 1,
 })
 
-AimbotLeft:AddLabel("Keybind"):AddKeyPicker("AimbotKey", {
+AimbotLeft:AddLabel("keybind"):AddKeyPicker("AimbotKey", {
 	Default = "MB2",
 	SyncToggleState = false,
 	Mode = "Toggle",
-	Text = "Aimbot Toggle Key",
 })
 
-local AimbotRight = AimbotSub:AddRightCard("Extras")
+local AimbotRight = AimbotSub:AddRightCard("extras")
 
-AimbotRight:AddLabel("FOV Circle"):AddColorPicker("AimbotFOVColor", {
+AimbotRight:AddToggle("AimbotFOVVisible", {
+	Text = "show fov",
+	Default = true,
+})
+
+AimbotRight:AddLabel("color"):AddColorPicker("AimbotFOVColor", {
 	Default = Color3.fromRGB(255, 60, 60),
-	Title = "FOV Circle Color",
+	Title = "color",
 	Transparency = 0.5,
 	Callback = function(Value, Transparency)
 		print("[cb] FOV Color:", Value, "| Transparency:", Transparency)
 	end,
 })
-
-AimbotRight:AddToggle("AimbotFOVVisible", {
-	Text = "Show FOV Circle",
-	Default = true,
-})
-
 local SilentLeft = SilentSub:AddLeftCard("Main")
 
 SilentLeft:AddToggle("SilentToggle", {
-	Text = "Enable Silent Aim",
+	Text = "silent Aim",
 	Default = false,
 	Key = "Q",
 	Mode = "hold on",
@@ -112,11 +111,12 @@ SilentLeft:AddToggle("SilentToggle", {
 })
 
 SilentLeft:AddSlider("SilentChance", {
-	Text = "Hit Chance (%)",
+	Text = "Hit Chance",
 	Default = 100,
 	Min = 0,
 	Max = 100,
 	Rounding = 0,
+	Unit = "%",
 })
 
 SilentLeft:AddDropdown("SilentMethod", {
@@ -181,3 +181,5 @@ SaveManager:BuildConfigSection(Tabs.Config)
 
 ThemeManager:LoadDefault()
 SaveManager:LoadAutoloadConfig()
+
+Library:Notify("velocity.cat loaded", 3)
