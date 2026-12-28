@@ -16,6 +16,9 @@ local Window = Library:CreateWindow({
 	UnlockMouseWhileOpen = true,
 	NotifySide = "Left",
 	Size = UDim2.fromOffset(700, 450),
+	NotifyConfig = {
+        HighlightText = { "velocity.cat" },
+    }
 })
 
 local BlurModule = Library:CreateBlurModule(Window.Inner)
@@ -35,7 +38,7 @@ local AimbotToggle = AimbotLeft:AddToggle("AimbotToggle", {
 	Text = "aimbot",
 	Tooltip = "enables aimbot",
 	Default = false,
-	Key = "E",
+	Key = "None",
 	Mode = "toggle",
 	Callback = function(Value)
 		print("[cb] Aimbot:", Value)
