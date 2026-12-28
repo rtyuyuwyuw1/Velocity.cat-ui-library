@@ -106,7 +106,7 @@ AimbotRight:AddLabel("color"):AddColorPicker("AimbotFOVColor", {
 local SilentLeft = SilentSub:AddLeftCard("Main")
 
 SilentLeft:AddToggle("SilentToggle", {
-	Text = "silent Aim",
+	Text = "silent aim",
 	Default = false,
 	Key = "Q",
 	Mode = "hold on",
@@ -114,7 +114,7 @@ SilentLeft:AddToggle("SilentToggle", {
 })
 
 SilentLeft:AddSlider("SilentChance", {
-	Text = "Hit Chance",
+	Text = "hit chance",
 	Default = 100,
 	Min = 0,
 	Max = 100,
@@ -123,7 +123,7 @@ SilentLeft:AddSlider("SilentChance", {
 })
 
 SilentLeft:AddDropdown("SilentMethod", {
-	Text = "Method",
+	Text = "method",
 	Values = { "Mouse", "Camera" },
 	Default = 1,
 	Multi = false,
@@ -142,7 +142,7 @@ local MiscSub = Tabs.Misc:AddSection("Interface")
 local InterfaceLeft = MiscSub:AddLeftCard("Watermark")
 
 local WatermarkToggle = InterfaceLeft:AddToggle("WatermarkEnabled", {
-	Text = "Watermark",
+	Text = "watermark",
 	Default = true,
 	Callback = function(Value)
 		Library:SetWatermarkVisibility(Value)
