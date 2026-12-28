@@ -109,8 +109,8 @@ local Library = {
         PositionX = 10;
         PositionY = 10;
         Transparency = 0;
-        HighlightText = {};
-        HighlightColor = nil;
+        HighlightText = {}; -- string or array of strings to highlight in notifications
+        HighlightColor = nil; -- defaults to the current AccentColor
     };
     KeybindTransparency = 0;
 
@@ -6839,6 +6839,7 @@ do
                         Show = Bind.Active == true;
                     end;
                 else
+                    -- Only list enabled keyless toggles that expose a key field.
                     Show = Bind.Kind == 'toggle'
                         and Bind.Owner ~= nil
                         and Bind.Owner.HasKeyField == true
@@ -7173,12 +7174,12 @@ function Library:Notify(Text, Time)
         return table.concat(Result)
     end
 
-    local XSize, YSize = Library:GetTextBounds(PlainText, Library.Font, Library.FontSize)
+    local XSize, YSize = Library:GetTextBounds(PlainText, Library.FontMedium, Library.FontSize)
     local barHeight = math.max(24, YSize + 8)
     local pad = 2
     local badgeWidth = barHeight - pad * 2
     local textPadX = 8
-    local textWidth = XSize + textPadX * 2 + 20
+    local textWidth = XSize + textPadX * 2
     local totalWidth = pad + badgeWidth + pad + textWidth + pad
 
     local anchorX = (align == 'Center') and 0.5 or ((align == 'Right') and 1 or 0)
