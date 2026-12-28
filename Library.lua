@@ -7171,12 +7171,17 @@ function Library:Notify(Text, Time)
         return table.concat(Result)
     end
 
-    local XSize, YSize = Library:GetTextBounds(PlainText, Library.Font, Library.FontSize)
-    local barHeight = math.max(24, YSize + 8)
     local pad = 2
-    local badgeWidth = barHeight - pad * 2
+    local badgeWidth = 20
     local textPadX = 8
-    local textWidth = XSize + textPadX * 2
+    local viewportWidth = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.X) or 1920
+    local marginX = cfg.PositionX ~= nil and cfg.PositionX or 10
+    local fixedWidth = pad + badgeWidth + pad + textPadX * 2 + pad
+    local maxTextWidth = math.max(1, viewportWidth - marginX * 2 - fixedWidth)
+    local XSize, YSize = Library:GetTextBounds(PlainText, Library.Font, Library.FontSize, Vector2.new(maxTextWidth, math.huge))
+    local textContentWidth = math.min(XSize, maxTextWidth)
+    local textWidth = textContentWidth + textPadX * 2
+    local barHeight = math.max(24, YSize + 8)
     local totalWidth = pad + badgeWidth + pad + textWidth + pad
 
     local anchorX = (align == 'Center') and 0.5 or ((align == 'Right') and 1 or 0)
@@ -7215,7 +7220,7 @@ function Library:Notify(Text, Time)
         BackgroundColor3 = Accent;
         BackgroundTransparency = 1;
         BorderSizePixel = 0;
-        Position = UDim2.fromOffset(pad, pad);
+        Position = UDim2.fromOffset(pad, math.floor((barHeight - badgeWidth) * 0.5));
         Size = UDim2.fromOffset(badgeWidth, badgeWidth);
         ZIndex = 102;
         Parent = NotifyOuter;
@@ -7280,7 +7285,7 @@ function Library:Notify(Text, Time)
         BackgroundTransparency = 1;
         BorderSizePixel = 0;
         Position = UDim2.fromOffset(pad + badgeWidth + pad, pad);
-        Size = UDim2.fromOffset(textWidth, badgeWidth);
+        Size = UDim2.fromOffset(textWidth, barHeight - pad * 2);
         ZIndex = 102;
         Parent = NotifyOuter;
     })
@@ -7292,6 +7297,7 @@ function Library:Notify(Text, Time)
         Size = UDim2.new(1, -textPadX * 2, 1, 0);
         Text = BuildHighlightedText(PlainText);
         RichText = true;
+        TextWrapped = true;
         Font = Library.FontMedium;
         TextXAlignment = Enum.TextXAlignment.Left;
         TextSize = Library.FontSize;
