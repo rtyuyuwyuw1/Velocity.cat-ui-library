@@ -6829,22 +6829,10 @@ do
             local KeybindMode = Library.KeybindMode or 'Active';
             for Index = 1, #Registry do
     local Bind = Registry[Index];
-            local Show = not Bind.NoHUD;
-            if Show and Bind.Key == 'None' then
-                Show = false;
-            end;
+            local Show = not Bind.NoHUD
             if Show then
-                if Bind.Key ~= nil then
-                    if KeybindMode ~= 'All' then
-                        Show = Bind.Active == true;
-                    end;
-                else
-                    -- Only list enabled keyless toggles that expose a key field.
-                    Show = Bind.Kind == 'toggle'
-                        and Bind.Owner ~= nil
-                        and Bind.Owner.HasKeyField == true
-                        and Bind.Owner.Value == true;
-                end;
+                local HasKey = Bind.Key ~= nil and Bind.Key ~= 'None'
+                Show = HasKey and (KeybindMode == 'All' or Bind.Active == true)
             end;
     if Show then
                     local Name = Bind.Label;
