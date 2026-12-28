@@ -332,133 +332,6 @@ function Library:DestroyAllBlurModules()
     end;
 end;
 
-Library.BlurImageURL = 'https://raw.githubusercontent.com/rtyuyuwyuw1/Velocity.cat-ui-library/refs/heads/main/assets/blur.png';
-Library.BlurImageFolder = 'velocity.cat';
-Library.BlurImageFile = 'blur.png';
-Library.BlurImageTransparency = 0.4;
-Library.BlurImageEnabled = true;
-Library.BlurImageAsset = nil;
-Library.BlurImageTried = false;
-Library.BlurImages = {};
-
-function Library:ResolveBlurImage(Force)
-    if not Library.BlurImageEnabled then
-        return nil;
-    end;
-    if Library.BlurImageAsset and not Force then
-        return Library.BlurImageAsset;
-    end;
-    if Library.BlurImageTried and not Force then
-        return nil;
-    end;
-    Library.BlurImageTried = true;
-
-    if type(writefile) ~= 'function' or type(getcustomasset) ~= 'function' or type(isfile) ~= 'function' then
-        return nil;
-    end;
-
-    local Folder = (tostring(Library.BlurImageFolder or ''):gsub('[\\/]+$', ''));
-    if Folder == '' then
-        Folder = 'velocity.cat';
-    end;
-    local Path = Folder .. '/' .. Library.BlurImageFile;
-
-    if type(makefolder) == 'function' and type(isfolder) == 'function' then
-        local Current = '';
-        for Part in Folder:gmatch('[^\\/]+') do
-            Current = (Current == '') and Part or (Current .. '/' .. Part);
-            pcall(function()
-                if not isfolder(Current) then
-                    makefolder(Current);
-                end;
-            end);
-        end;
-    end;
-
-    local Need = true;
-    pcall(function()
-        if isfile(Path) then
-            if type(readfile) == 'function' then
-                Need = #readfile(Path) == 0; -- 空檔案就重新下載
-            else
-                Need = false;
-            end;
-        end;
-    end);
-
-    if Need then
-        local Ok, Data = pcall(function()
-            return game:HttpGet(Library.BlurImageURL);
-        end);
-        if Ok and type(Data) == 'string' and #Data > 0 then
-            pcall(writefile, Path, Data);
-        end;
-    end;
-
-    local Ok, Asset = pcall(getcustomasset, Path);
-    if Ok and type(Asset) == 'string' and Asset ~= '' then
-        Library.BlurImageAsset = Asset;
-        return Asset;
-    end;
-    return nil;
-end;
-
-function Library:AddBlurImage(Parent, Radius, ZIndex)
-    if not Parent then
-        return nil;
-    end;
-    local Asset = Library:ResolveBlurImage();
-    if not Asset then
-        return nil;
-    end;
-    local Image = Library:Create('ImageLabel', {
-        Name = 'BlurImage';
-        BackgroundTransparency = 1;
-        BorderSizePixel = 0;
-        Position = UDim2.fromScale(0, 0);
-        Size = UDim2.fromScale(1, 1);
-        Image = Asset;
-        ImageTransparency = Library.BlurImageTransparency;
-        ScaleType = Enum.ScaleType.Crop;
-        ZIndex = ZIndex or Parent.ZIndex;
-        Parent = Parent;
-    });
-    if Radius then
-        Library:AddCorner(Image, Radius);
-    end;
-    table.insert(Library.BlurImages, Image);
-    return Image;
-end;
-
-function Library:SetBlurAlpha(Image, Alpha)
-    if Image and Image.Parent then
-        Image.ImageTransparency = 1 - (1 - Library.BlurImageTransparency) * math.clamp(Alpha or 1, 0, 1);
-    end;
-end;
-
-function Library:SetBlurImageTransparency(Value)
-    Library.BlurImageTransparency = math.clamp(Value or 0.4, 0, 1);
-    for Idx = #Library.BlurImages, 1, -1 do
-        local Image = Library.BlurImages[Idx];
-        if Image and Image.Parent then
-            Image.ImageTransparency = Library.BlurImageTransparency;
-        else
-            table.remove(Library.BlurImages, Idx);
-        end;
-    end;
-end;
-
-function Library:SetBlurImageFolder(Folder)
-    Library.BlurImageFolder = Folder;
-    Library.BlurImageAsset = nil;
-    local Asset = Library:ResolveBlurImage(true);
-    for _, Image in ipairs(Library.BlurImages) do
-        if Image and Image.Parent and Asset then
-            Image.Image = Asset;
-        end;
-    end;
-end;
-
 Library.KeyPickerList = {};
 
 local function DecodeBase64(Data)
@@ -2658,8 +2531,7 @@ local function EnsureBindOverlayUI()
         Parent = ScreenGui;
     });
     Library:AddCorner(Root, Library.Rounding.Popup);
-    local RootBlur = Library:AddBlurImage(Root, Library.Rounding.Popup, 51000);
-    local UI = { Root = Root; Blur = RootBlur; Items = {}; X = 0; Y = 0; };
+    local UI = { Root = Root; Items = {}; X = 0; Y = 0; };
     for Index = 0, 2 do
         local Item = Library:Create('Frame', {
             Name = 'Item' .. Index;
@@ -2816,7 +2688,6 @@ local function EnsureBindOverlayUI()
         RootFrame.Size = UDim2.fromOffset(150, math.max(0.01, AnimatedH));
         RootFrame.BackgroundColor3 = Library.BackgroundColor;
         RootFrame.BackgroundTransparency = 1 - (170 / 255) * AlphaMult;
-        Library:SetBlurAlpha(UI.Blur, AlphaMult);
 
         local Bind = Overlay.Bind;
         local KeyText = Overlay.Listening and '...' or (Bind and BindKeyName(Bind.Key) or 'none');
@@ -3154,7 +3025,6 @@ do
             Parent = ScreenGui,
         });
         Library:AddCorner(PickerFrameOuter, Library.Rounding.Popup);
-        Library:AddBlurImage(PickerFrameOuter, Library.Rounding.Popup, 15);
         Library:AddUIBlur(PickerFrameOuter);
         Library:AddToRegistry(PickerFrameOuter, { BackgroundColor3 = 'BackgroundColor'; });
         DisplayFrame:GetPropertyChangedSignal('AbsolutePosition'):Connect(function()
@@ -4305,7 +4175,6 @@ do
         });
         PopupFrame:SetAttribute('PopupLayer', true);
         Library:AddCorner(PopupFrame, Library.Rounding.Popup);
-        local PopupBlur = Library:AddBlurImage(PopupFrame, Library.Rounding.Popup, 600);
         Library:AddUIBlur(PopupFrame);
         Library:AddToRegistry(PopupFrame, { BackgroundColor3 = 'BackgroundColor' });
 
@@ -4377,7 +4246,6 @@ do
             local Eased = Library:OutCubic(Value);
             PopupFrame.Size = UDim2.fromOffset(Width, Popup.FullHeight * Eased);
             PopupFrame.BackgroundTransparency = 1 - (170 / 255) * Eased;
-            Library:SetBlurAlpha(PopupBlur, Eased);
             if Value <= 0.001 and OpenAnim and OpenAnim.Target == 0 then
                 PopupFrame.Visible = false;
                 Blocker.Visible = false;
@@ -5912,7 +5780,6 @@ end;
             local FullH = ListOuter.Size.Y.Offset;
             ListInner.Size = UDim2.new(1, 0, 0, math.max(1, FullH * Ease));
             ListInner.BackgroundTransparency = 1 - (170 / 255) * Ease;
-            Library:SetBlurAlpha(ListBlur, Ease);
             if Value <= 0.001 and ListOpenAnim.Target == 0 then
                 ListOuter.Visible = false;
             end;
@@ -7527,16 +7394,6 @@ if Config.Subtitle ~= nil and type(Config.Subtitle) ~= 'string' then Config.Subt
         Library.WireframeDrag = Config.WireframeDrag
     end
 
-    if type(Config.BlurFolder) == 'string' and Config.BlurFolder ~= '' then
-        Library.BlurImageFolder = Config.BlurFolder;
-    end;
-    if type(Config.BlurTransparency) == 'number' then
-        Library.BlurImageTransparency = Config.BlurTransparency;
-    end;
-    if Config.Blur == false then
-        Library.BlurImageEnabled = false;
-    end;
-
     local Window = {
         Title = Config.Title;
         Tabs = {};
@@ -7601,8 +7458,6 @@ if Config.Subtitle ~= nil and type(Config.Subtitle) ~= 'string' then Config.Subt
         BorderColor3 = 'OutlineColor';
     });
 
-    local WindowBlur = Library:AddBlurImage(Inner, Library.Rounding.Window, 1);
-
     local Body = Library:Create('Frame', {
         Name = 'Body';
         BackgroundTransparency = 1;
@@ -7628,7 +7483,6 @@ if Config.Subtitle ~= nil and type(Config.Subtitle) ~= 'string' then Config.Subt
         Body.Size = UDim2.fromOffset(W, H);
         Body.Position = UDim2.fromOffset(math.floor((SizeX - W) * 0.5), math.floor((SizeY - H) * 0.5));
         Inner.BackgroundTransparency = 1 - (175 / 255) * R;
-        Library:SetBlurAlpha(WindowBlur, R);
         Outer:SetAttribute('Reveal', R);
     end;
     RevealAnim = Library:CreateAnimation(14, 0, function()
@@ -8978,7 +8832,7 @@ Players.PlayerRemoving:Connect(OnPlayerChange);
 
 if InputService.TouchEnabled then
     local MobileGui = Instance.new("ScreenGui")
-    MobileGui.Name = "VelocityMobileUI"
+    MobileGui.Name = "AlacrityMobileUI"
     MobileGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
     ProtectGui(MobileGui)
     MobileGui.Parent = CoreGui
