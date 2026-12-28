@@ -6831,7 +6831,7 @@ do
     local Bind = Registry[Index];
             local Show = not Bind.NoHUD;
             if Show then
-                if Bind.Key ~= nil then
+                if Bind.Key ~= nil and Bind.Key ~= 'None' then
                     if KeybindMode ~= 'All' then
                         Show = Bind.Active == true;
                     end;
