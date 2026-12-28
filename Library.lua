@@ -7187,9 +7187,11 @@ function Library:Notify(Text, Time)
     local pillBgTransp = math.clamp(math.max(userTransp, 1 - 82 / 255), 0, 0.95)
     local badgeBgTransp = math.clamp(userTransp, 0, 0.95)
 
+    Library.NotificationOrder = (Library.NotificationOrder or 0) - 1
     local NotifySlot = Library:Create('Frame', {
         BackgroundTransparency = 1;
         BorderSizePixel = 0;
+        LayoutOrder = Library.NotificationOrder;
         Size = UDim2.new(1, 0, 0, barHeight);
         ClipsDescendants = false;
         ZIndex = 100;
