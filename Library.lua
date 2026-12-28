@@ -7984,7 +7984,7 @@ end
             });
             Library:AddToRegistry(TabIconGlyph, { TextColor3 = 'AccentColor' });
         end;
-        Library:AddToolTip(tostring(Name), TabButton);
+        -- Left-side tab buttons do not show tooltips.
 
         local IsActive = false;
         local IsHovered = false;
