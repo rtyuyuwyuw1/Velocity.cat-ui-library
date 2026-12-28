@@ -134,6 +134,22 @@ local Library = {
 Library.EnabledBlur = true;
 Library.BlurParts = {};
 Library.BlurModules = {};
+function Library:AddUIBlur(GuiObject)
+    if not Library.EnabledBlur or not GuiObject then
+        return nil;
+    end;
+    local Success, Blur = pcall(function()
+        local Effect = Instance.new('UIBlur');
+        Effect.Strength = Enum.UIBlurStrength.Heavy;
+        Effect.Transparency = 1;
+        Effect.Parent = GuiObject;
+        return Effect;
+    end);
+    if Success then
+        return Blur;
+    end;
+    return nil;
+end;
 
 Library.GetCalculatePosition = function(planePos, planeNormal, rayOrigin, rayDirection)
     local n = planeNormal;
@@ -3009,6 +3025,7 @@ do
             Parent = ScreenGui,
         });
         Library:AddCorner(PickerFrameOuter, Library.Rounding.Popup);
+        Library:AddUIBlur(PickerFrameOuter);
         Library:AddToRegistry(PickerFrameOuter, { BackgroundColor3 = 'BackgroundColor'; });
         DisplayFrame:GetPropertyChangedSignal('AbsolutePosition'):Connect(function()
             PickerFrameOuter.Position = UDim2.fromOffset(DisplayFrame.AbsolutePosition.X, DisplayFrame.AbsolutePosition.Y + DisplayFrame.AbsoluteSize.Y + 2);
@@ -4158,6 +4175,7 @@ do
         });
         PopupFrame:SetAttribute('PopupLayer', true);
         Library:AddCorner(PopupFrame, Library.Rounding.Popup);
+        Library:AddUIBlur(PopupFrame);
         Library:AddToRegistry(PopupFrame, { BackgroundColor3 = 'BackgroundColor' });
 
         local Blocker = Library:Create('Frame', {
@@ -5750,6 +5768,7 @@ end;
             Parent = ListOuter;
         });
         Library:AddCorner(ListInner, Library.Rounding.Combo);
+        Library:AddUIBlur(ListInner);
         Library:AddToRegistry(ListInner, {
             BackgroundColor3 = 'BackgroundColor';
         });
@@ -7433,6 +7452,7 @@ if Config.Subtitle ~= nil and type(Config.Subtitle) ~= 'string' then Config.Subt
         Parent = Outer;
     });
     Library:AddCorner(Inner, Library.Rounding.Window);
+    Library:AddUIBlur(Inner);
     Library:AddToRegistry(Inner, {
         BackgroundColor3 = 'BackgroundColor';
         BorderColor3 = 'OutlineColor';
