@@ -138,7 +138,7 @@ SilentRight:AddDropdown("SilentTarget", {
 	Multi = true,
 })
 
-local MiscSub = Tabs.Misc:AddSection("Interface")
+local MiscSub = Tabs.Misc:AddSection("interface")
 local InterfaceLeft = MiscSub:AddLeftCard("Watermark")
 
 local WatermarkToggle = InterfaceLeft:AddToggle("WatermarkEnabled", {
@@ -152,13 +152,13 @@ local WatermarkToggle = InterfaceLeft:AddToggle("WatermarkEnabled", {
 local WatermarkPopup = InterfaceLeft:AddPopup("WatermarkPopup", 200)
 
 local WatermarkSections = {
-	{ "WatermarkFPS", "FPS", "ShowFps" },
-	{ "WatermarkPing", "Ping", "ShowPing" },
-	{ "WatermarkTime", "Time", "ShowTime" },
-	{ "WatermarkUser", "User", "ShowUser" },
-	{ "WatermarkMap", "Map", "ShowMap" },
-	{ "WatermarkTick", "Tick Rate", "ShowTick" },
-	{ "WatermarkVelocity", "Velocity", "ShowVelocity" },
+	{ "WatermarkFPS", "fps", "ShowFps" },
+	{ "WatermarkPing", "ping", "ShowPing" },
+	{ "WatermarkTime", "time", "ShowTime" },
+	{ "WatermarkUser", "user", "ShowUser" },
+	{ "WatermarkMap", "map", "ShowMap" },
+	{ "WatermarkTick", "tick rate", "ShowTick" },
+	{ "WatermarkVelocity", "velocity", "ShowVelocity" },
 }
 
 for _, Entry in ipairs(WatermarkSections) do
@@ -177,8 +177,8 @@ SaveManager:IgnoreThemeSettings()
 
 Library.ToggleKeybind = "Insert"
 
-ThemeManager:SetFolder("Velocity.cat")
-SaveManager:SetFolder("Velocity.cat")
+ThemeManager:SetFolder("velocity.cat")
+SaveManager:SetFolder("velocity.cat")
 
 SaveManager:BuildConfigSection(Tabs.Config)
 
