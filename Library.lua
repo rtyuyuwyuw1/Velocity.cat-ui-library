@@ -2424,10 +2424,6 @@ function Library:GiveSignal(Signal)
 end
 
 function Library:Unload()
-    if Library.BackgroundBlur then
-        pcall(function() Library.BackgroundBlur:Destroy() end);
-        Library.BackgroundBlur = nil;
-    end;
      if Library.DestroyAllBlurModules then
         Library:DestroyAllBlurModules();
     end;
@@ -8765,16 +8761,6 @@ end
     function Library:Toggle()
         Library.Toggled = not Library.Toggled;
         ModalElement.Modal = Library.Toggled;
-        if Library.EnabledBlur then
-            if not Library.BackgroundBlur or not Library.BackgroundBlur.Parent then
-                Library.BackgroundBlur = Instance.new('BlurEffect');
-                Library.BackgroundBlur.Name = 'LibraryBackgroundBlur';
-                Library.BackgroundBlur.Size = 56;
-                Library.BackgroundBlur.Enabled = false;
-                Library.BackgroundBlur.Parent = Lighting;
-            end;
-            Library.BackgroundBlur.Enabled = Library.Toggled;
-        end;
         for _, W in next, Library.Windows do
             if W.SetOpen then
                 W:SetOpen(Library.Toggled);
