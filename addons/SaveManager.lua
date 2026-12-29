@@ -1007,7 +1007,10 @@ function SaveManager:BuildConfigSection(tab)
 	local Container
 	if type(tab.AddSection) == 'function' then
 		local Sec = tab:AddSection('general')
-		Container = Sec and (Sec.LeftSide or Sec.Frame or Sec.Container) or tab
+		if Sec then
+			Sec.HasContent = true
+		end
+		Container = Sec and (Sec.Frame or Sec.Container) or tab
 	elseif tab.AddPanel then
 		local Panel = tab:AddPanel()
 		Container = Panel.Container
