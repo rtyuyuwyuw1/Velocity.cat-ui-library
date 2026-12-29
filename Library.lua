@@ -6708,7 +6708,7 @@ do
     local IconHost = Library:Create('Frame', {
         BackgroundTransparency = 1;
         BorderSizePixel = 0;
-        Position = UDim2.fromOffset(3, 4);
+        Position = UDim2.fromOffset(4, 4);
         Size = UDim2.fromOffset(12, 12);
         ZIndex = 103;
         Parent = IconBox;
@@ -6755,7 +6755,7 @@ do
     });
     Library:AddCorner(HeaderPill, 6);
     local HeaderLabel = Library:CreateLabel({
-        Position = UDim2.fromOffset(32, -1);
+        Position = UDim2.fromOffset(32, -2);
         Size = UDim2.fromOffset(0, 24);
         TextSize = Library.FontSize;
         Text = 'keybinds';
