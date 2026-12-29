@@ -1,7 +1,7 @@
 local httpService = game:GetService('HttpService')
 
 local SaveManager = {}
-SaveManager.Folder = 'Velocity.cat'
+SaveManager.Folder = 'velocity.cat'
 SaveManager.Ignore = {}
 SaveManager.Library = nil
 SaveManager.Parser = {
@@ -1003,17 +1003,26 @@ function SaveManager:_SelectRow(Row)
 end
 
 function SaveManager:BuildConfigSection(tab)
-	assert(self.Library, 'Must set SaveManager.Library')
-	local Container
-	if tab.AddPanel then
-		local Panel = tab:AddPanel()
-		Container = Panel.Container
-	elseif tab.Container then
-		Container = tab.Container
-	else
-		Container = tab
-	end
-	return self:_BuildConfigPanel(Container)
+    assert(self.Library, 'Must set SaveManager.Library')
+
+    local Container
+
+    if tab.AddSection then
+        local Section = tab:AddSection('general')
+
+        Container = Section.Container or Section
+
+    elseif tab.AddPanel then
+        local Panel = tab:AddPanel()
+        Container = Panel.Container
+
+    elseif tab.Container then
+        Container = tab.Container
+    else
+        Container = tab
+    end
+
+    return self:_BuildConfigPanel(Container)
 end
 
 function SaveManager:BuildConfigSectionTab(configTab)
