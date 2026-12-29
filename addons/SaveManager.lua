@@ -1004,11 +1004,25 @@ end
 
 function SaveManager:BuildConfigSection(tab)
 	assert(self.Library, 'Must set SaveManager.Library')
+
 	local Container
-	if tab.AddSection then
-		local GeneralSub = tab:AddSection('general')
-		local GeneralLeft = GeneralSub:AddLeftCard('main')
-		Container = GeneralLeft.Container or GeneralLeft
+	if type(tab.AddSection) == 'function' then
+		local Sec = tab:AddSection('general')
+		if Sec and Sec.LeftSide then
+			local Holder = self.Library:Create('Frame', {
+				Name = 'ConfigSectionHolder';
+				BackgroundTransparency = 1;
+				BorderSizePixel = 0;
+				Size = UDim2.new(1, -8, 0, 260);
+				ZIndex = 3;
+				Parent = Sec.LeftSide;
+			})
+			Sec.HasContent = true
+			Container = Holder
+		elseif Sec and Sec.Frame then
+			Sec.HasContent = true
+			Container = Sec.Frame
+		end
 	elseif tab.AddPanel then
 		local Panel = tab:AddPanel()
 		Container = Panel.Container
@@ -1017,6 +1031,7 @@ function SaveManager:BuildConfigSection(tab)
 	else
 		Container = tab
 	end
+
 	return self:_BuildConfigPanel(Container)
 end
 
