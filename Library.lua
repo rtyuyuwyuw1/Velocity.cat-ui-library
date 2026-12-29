@@ -6755,7 +6755,7 @@ do
     });
     Library:AddCorner(HeaderPill, 6);
     local HeaderLabel = Library:CreateLabel({
-        Position = UDim2.fromOffset(32, -2);
+        Position = UDim2.fromOffset(30, -3);
         Size = UDim2.fromOffset(0, 24);
         TextSize = Library.FontSize;
         Text = 'keybinds';
