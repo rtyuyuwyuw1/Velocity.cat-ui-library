@@ -6708,7 +6708,7 @@ do
     local IconHost = Library:Create('Frame', {
         BackgroundTransparency = 1;
         BorderSizePixel = 0;
-        Position = UDim2.fromOffset(4, 5);
+        Position = UDim2.fromOffset(3, 4);
         Size = UDim2.fromOffset(12, 12);
         ZIndex = 103;
         Parent = IconBox;
@@ -6755,7 +6755,7 @@ do
     });
     Library:AddCorner(HeaderPill, 6);
     local HeaderLabel = Library:CreateLabel({
-        Position = UDim2.fromOffset(32, 0);
+        Position = UDim2.fromOffset(32, -1);
         Size = UDim2.fromOffset(0, 24);
         TextSize = Library.FontSize;
         Text = 'keybinds';
@@ -6809,7 +6809,7 @@ do
         });
         Library:AddCorner(ValuePill, 6);
         local NameLabel = Library:CreateLabel({
-            Position = UDim2.fromOffset(10, 0);
+            Position = UDim2.fromOffset(10, -1);
             Size = UDim2.fromOffset(0, 22);
             TextSize = Library.FontSize;
             Text = '';
@@ -6821,7 +6821,7 @@ do
         });
         Library:RemoveFromRegistry(NameLabel);
         local ValueLabel = Library:CreateLabel({
-            Position = UDim2.fromOffset(0, 0);
+            Position = UDim2.fromOffset(0, -1);
             Size = UDim2.fromOffset(0, 22);
             TextSize = Library.FontSize;
             Text = '';
@@ -6935,7 +6935,7 @@ do
         HeaderPill.Size = UDim2.fromOffset(HeaderTW + 16, 20);
         HeaderPill.BackgroundColor3 = Main;
         HeaderPill.BackgroundTransparency = 1 - (82 / 255) * MasterAlpha;
-        HeaderLabel.Position = UDim2.fromOffset(32, 0);
+        HeaderLabel.Position = UDim2.fromOffset(32, -1);
         HeaderLabel.Size = UDim2.fromOffset(HeaderTW, 24);
         HeaderLabel.TextColor3 = Accent;
         HeaderLabel.TextTransparency = 1 - MasterAlpha;
@@ -6984,7 +6984,7 @@ do
             State.NamePill.BackgroundTransparency = 1 - (82 / 255) * RowAlpha;
             State.NameLabel.Visible = true;
             State.NameLabel.Text = Name;
-            State.NameLabel.Position = UDim2.fromOffset(10, 0);
+            State.NameLabel.Position = UDim2.fromOffset(10, -1);
             State.NameLabel.Size = UDim2.fromOffset(NameW, 22);
             State.NameLabel.TextColor3 = Accent;
             local NameAlpha = (HasValue or Bind.Mode ~= 'toggle') and 255 or 82;
@@ -6998,7 +6998,7 @@ do
                 State.ValuePill.BackgroundTransparency = 1 - RowAlpha;
                 State.ValueLabel.Visible = true;
                 State.ValueLabel.Text = ValueText;
-                State.ValueLabel.Position = UDim2.fromOffset(ValueX + 8, 0);
+                State.ValueLabel.Position = UDim2.fromOffset(ValueX + 8, -1);
                 State.ValueLabel.Size = UDim2.fromOffset(ValueW, 22);
                 State.ValueLabel.TextColor3 = Main;
                 State.ValueLabel.TextTransparency = 1 - RowAlpha;
@@ -8019,7 +8019,6 @@ end
             });
             Library:AddToRegistry(TabIconGlyph, { TextColor3 = 'AccentColor' });
         end;
-        -- Left-side tab buttons do not show tooltips.
 
         local IsActive = false;
         local IsHovered = false;
