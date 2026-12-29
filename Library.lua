@@ -6713,24 +6713,35 @@ do
         ZIndex = 103;
         Parent = IconBox;
     });
-    local IconDots = {};
-    local IconDotLayout = {
-        { 0, 1 }, { 3.3, 1 }, { 6.6, 1 }, { 9.9, 1 };
-        { 0, 4.3 }, { 3.3, 4.3 }, { 6.6, 4.3 }, { 9.9, 4.3 };
-        { 0, 7.6 }, { 3.3, 7.6 }, { 6.6, 7.6, 5.4 };
-    };
-    for _, Layout in ipairs(IconDotLayout) do
-        local Dot = Library:Create('Frame', {
-            BackgroundColor3 = Library.MainColor;
-            BackgroundTransparency = 0;
+    local KeybindIconData = [==[iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAOSSURBVGhD7Zk/aFVZEMbne1ikfGUKixQBI1hE2NIioIWFxRaCKVIsrI2QwgVBBbsUKhYWFjYLCqkEQcEtditdUCwVdiEPIigoJGBAIYWC8n0W79zrZO659933NHmI79fNOTNzztx7/s4xmzDh5waxwCNpStJJMztlZodScQ/Av2Z2G8BmMBkJSV1JS2Z21MzmU/ELM7sD4C6A98FkMJLmSa6rBpLvSJ6LdsNCconkRvRfkOqORbtGUue3o7MaLkT7tpBcjM5ykPxE8ni0zyJpqunL17AQ/QyC5CzJT9FRHSTfSpqOfiqQXMoYr0qalzRD8nT85SQfRj+DIHkr+NgmuUxyVtIcyeu+Pulcin4qkHwQjFYzOr94naS3P+o1kfn6v2Z0VrwCyWdRpwLJl95IUrEq7IDkU6/Ueoz2h+lcsH0ddezr6rSDqNOJBRnqlrCeFwAMHp9fibovgmzW91nXdkkugB0dM7OhJ+j3Ii6fkmLfqgGkTapE0uW6YbSbpMl8IxQ/CnJ1J5Y0LWkNQDeUPw6/+giA2Yb6JqYBlHNG0qaZ/e3qZ5L/fU7ns5kd7nQ6/zu9PCTPxckzbkjGv9GMpAvRybggeUNS+TdaI2mB5MPocK8g+Sy3P3gqcyBH2qQO+aVS0u8Ajjj5TwBPSqMGJB0AUJ6hJPUAXHXylpn1Op1O2zk1PPEoIOm3qFOHpAVvOMpRpKCyjP5oTAIYN5MAxs0kgHEzCWDctDpKWH/3nPM3KUnnw5H4CoB/SoMGJM0DuO7k5wD+cPIWgB6Az6XRKKTUx63MBXxPIHlv5MsUycVxdTwydAYwlxsaN3U5ococSKmMtZhlkPQmXBnnwvG6Z2Ztk71dAOXQkPTezJ67+hkAM042SR8BHATwypdXILkcIt/OXSp2+zidLlMxA3gt6uWW0aNBvgjgfijbdQA8AnAmFFey1LkA4qz32YK95i8v+GFXkAtgBz61EYhjdMvLTWR06/KqdW3XEy/xJMsNx+lUUuMkyxzRICTt87aJ8n5dQPKsVyC5HnUqkDztjZLhiqSu9Rs/RnIt1A/OGgfSJuV9bJA8kYKbInk285FWop8Kkrpx9regskoNIr03tCa9H7T7y+krt9qFh86YOYbMALZeps36zo+nZ50s6d1qtIyZg+Qlkh+i/4K0Dw3X+QJJ06mB/5zDNZI3SRbPrt9Merq6ljJxRTvrJFdaD5sJE35SvgBMx5dI+B9fGgAAAABJRU5ErkJggg==]==];
+    local KeybindIconAsset = Library:LoadCustomAsset('velocity_keybind_icon.png', KeybindIconData, { 'VelocityKeybindIcon.png' });
+    local KeybindIcon, KeybindIconFallback;
+    if KeybindIconAsset then
+        KeybindIcon = Library:Create('ImageLabel', {
+            BackgroundTransparency = 1;
             BorderSizePixel = 0;
-            Position = UDim2.fromOffset(Layout[1], Layout[2]);
-            Size = UDim2.fromOffset(Layout[3] or 2.1, 2.1);
+            Size = UDim2.fromScale(1, 1);
+            Image = KeybindIconAsset;
+            ImageColor3 = Library.MainColor;
+            ScaleType = Enum.ScaleType.Fit;
             ZIndex = 103;
             Parent = IconHost;
         });
-        Library:AddCorner(Dot, 1);
-        table.insert(IconDots, Dot);
+        Library:AddToRegistry(KeybindIcon, { ImageColor3 = 'MainColor' });
+    else
+        KeybindIconFallback = Library:CreateLabel({
+            BackgroundTransparency = 1;
+            BorderSizePixel = 0;
+            Size = UDim2.fromScale(1, 1);
+            Text = '⌘';
+            Font = Library.FontBold;
+            TextSize = 12;
+            TextColor3 = Library.MainColor;
+            TextXAlignment = Enum.TextXAlignment.Center;
+            TextYAlignment = Enum.TextYAlignment.Center;
+            ZIndex = 103;
+            Parent = IconHost;
+        });
     end;
     local HeaderPill = Library:Create('Frame', {
         Name = 'HeaderPill';
@@ -6912,9 +6923,13 @@ do
         Header.BackgroundTransparency = 1 - (175 / 255) * MasterAlpha;
         IconBox.BackgroundColor3 = Accent;
         IconBox.BackgroundTransparency = 1 - MasterAlpha;
-        for _, Dot in ipairs(IconDots) do
-            Dot.BackgroundColor3 = Main;
-            Dot.BackgroundTransparency = 1 - MasterAlpha;
+        if KeybindIcon then
+            KeybindIcon.ImageColor3 = Main;
+            KeybindIcon.ImageTransparency = 1 - MasterAlpha;
+        end;
+        if KeybindIconFallback then
+            KeybindIconFallback.TextColor3 = Main;
+            KeybindIconFallback.TextTransparency = 1 - MasterAlpha;
         end;
         HeaderPill.Position = UDim2.fromOffset(24, 2);
         HeaderPill.Size = UDim2.fromOffset(HeaderTW + 16, 20);
