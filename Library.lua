@@ -457,8 +457,8 @@ function Library:SetupFonts()
         end;
         return nil;
     end;
-    Library.FontFace = LoadFace('Alacrity/assets/Inter-SemiBold.ttf', Library.InterSemiBoldData, { 'Inter-SemiBold.ttf' });
-    Library.FontFaceBold = LoadFace('Alacrity/assets/Inter-Bold.ttf', Library.InterBoldData, { 'Inter-Bold.ttf' });
+    Library.FontFace = LoadFace('Velocity.cat/Inter-SemiBold.ttf', Library.InterSemiBoldData, { 'Inter-SemiBold.ttf' });
+    Library.FontFaceBold = LoadFace('Velocity.cat/Inter-Bold.ttf', Library.InterBoldData, { 'Inter-Bold.ttf' });
     if not Library.FontFaceBold then
         Library.FontFaceBold = Library.FontFace;
     end;
@@ -681,7 +681,7 @@ function Library:ResolveLogo()
     local Resolved = false;
     if Library.CustomLogoURL and type(writefile) == 'function' and type(getcustomasset) == 'function' then
         local Ok, Asset = pcall(function()
-            local file = 'Alacrity/assets/CustomLogo_' .. tostring(#Library.CustomLogoURL) .. '.png';
+            local file = 'Velocity.cat/CustomLogo_' .. tostring(#Library.CustomLogoURL) .. '.png';
             if not isfile(file) then
                 writefile(file, game:HttpGet(Library.CustomLogoURL));
             end;
@@ -711,7 +711,7 @@ function Library:ResolveLogo()
 
     if not Resolved and type(writefile) == 'function' and type(getcustomasset) == 'function' then
         local Ok, Asset = pcall(function()
-            local file = 'Alacrity/assets/Logo.png';
+            local file = 'Velocity.cat/Logo.png';
             if not isfile(file) then
                 writefile(file, DecodeBase64(Library.DefaultLogoData));
             end;
@@ -739,7 +739,7 @@ Library:ResolveLogo();
 
 Library.IconSheetData = [==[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]==];
 
-Library.IconSheetAsset = Library:LoadCustomAsset('Alacrity/assets/Icons.png', Library.IconSheetData, { 'AlacrityIcons.png' });
+Library.IconSheetAsset = Library:LoadCustomAsset('Velocity.cat/Icons.png', Library.IconSheetData, { 'AlacrityIcons.png' });
 Library.IconSheetSize = 32;
 
 Library.IconIndices = {
@@ -791,7 +791,7 @@ function Library:SetFontSize(Size)
             end
         end
     end
-    local mobileUI = CoreGui:FindFirstChild("AlacrityMobileUI")
+    local mobileUI = CoreGui:FindFirstChild("VelocityMobileUI")
     if mobileUI then
         for _, descendant in pairs(mobileUI:GetDescendants()) do
             if descendant:IsA("TextLabel") or descendant:IsA("TextBox") or descendant:IsA("TextButton") then
@@ -8846,7 +8846,7 @@ Players.PlayerRemoving:Connect(OnPlayerChange);
 
 if InputService.TouchEnabled then
     local MobileGui = Instance.new("ScreenGui")
-    MobileGui.Name = "AlacrityMobileUI"
+    MobileGui.Name = "VelocityMobileUI"
     MobileGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
     ProtectGui(MobileGui)
     MobileGui.Parent = CoreGui
