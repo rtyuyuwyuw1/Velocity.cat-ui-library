@@ -1,36 +1,36 @@
 local httpService = game:GetService('HttpService')
 
 local SaveManager = {}
-SaveManager.Folder = 'velocity.cat'
+SaveManager.Folder = 'Velocity.cat'
 SaveManager.Ignore = {}
 SaveManager.Library = nil
 SaveManager.Parser = {
 	Toggle = {
-    Save = function(idx, object)
-        local Data = { type = 'Toggle', idx = idx, value = object.Value }
-        local Bind = object.Bind
-        if Bind and Bind.Key ~= nil then
-            Data.key  = Bind.Key
-            Data.mode = Bind.Mode
-        end
-        return Data
-    end,
-    Load = function(idx, data)
-        local Toggle = Toggles[idx]
-        if not Toggle then return end
+		Save = function(idx, object)
+			local Data = { type = 'Toggle', idx = idx, value = object.Value }
+			local Bind = object.Bind
+			if Bind and Bind.Key ~= nil then
+				Data.key  = Bind.Key
+				Data.mode = Bind.Mode
+			end
+			return Data
+		end,
+		Load = function(idx, data)
+			local Toggle = Toggles[idx]
+			if not Toggle then return end
 
-        local Bind = Toggle.Bind
-        local Lib = getgenv().Library
-        if Bind and Lib and data.key ~= nil then
-            Lib:SetBindKey(Bind, data.key)
-            if data.mode ~= nil then
-                Lib:SetBindMode(Bind, data.mode)
-            end
-        end
+			local Bind = Toggle.Bind
+			local Lib = getgenv().Library
+			if Bind and Lib and data.key ~= nil then
+				Lib:SetBindKey(Bind, data.key)
+				if data.mode ~= nil then
+					Lib:SetBindMode(Bind, data.mode)
+				end
+			end
 
-        Toggle:SetValue(data.value)
-    end,
-},
+			Toggle:SetValue(data.value)
+		end,
+	},
 	Slider = {
 		Save = function(idx, object)
 			return { type = 'Slider', idx = idx, value = tostring(object.Value) }
@@ -420,6 +420,38 @@ function SaveManager:LoadAutoloadConfig()
 	end
 end
 
+-- 自己建立 "general" section 與其底下的 card，讓整塊 config 面板跟著 section 走
+local function ResolveGeneralSectionContainer(tabOrSection)
+	if not tabOrSection then
+		return nil
+	end
+
+	local Section = tabOrSection
+	if type(tabOrSection.AddSection) == 'function' then
+		Section = tabOrSection:AddSection('general')
+	end
+
+	if Section then
+		if type(Section.AddLeftCard) == 'function' then
+			local Card = Section:AddLeftCard('main')
+			return Card and (Card.Container or Card) or Section.Container or Section
+		elseif type(Section.AddCard) == 'function' then
+			local Card = Section:AddCard('main')
+			return Card and (Card.Container or Card) or Section.Container or Section
+		elseif Section.Container then
+			return Section.Container
+		end
+		return Section
+	end
+
+	if tabOrSection.AddPanel then
+		local Panel = tabOrSection:AddPanel()
+		return Panel.Container
+	end
+
+	return tabOrSection.Container or tabOrSection
+end
+
 function SaveManager:_BuildConfigPanel(Container)
 	local Library = self.Library
 	local Font = Library.Font
@@ -510,19 +542,36 @@ function SaveManager:_BuildConfigPanel(Container)
 	SearchHoverAnim = Library:CreateAnimation(12, 0, UpdateSearchVisual)
 	SearchActiveAnim = Library:CreateAnimation(12, 0, UpdateSearchVisual)
 
+	local ReservedH = InputH + Gap + BtnH + Gap
 	local ListFrame = Library:Create('Frame', {
 		Name = 'ConfigList';
 		BackgroundColor3 = Library.MainColor;
 		BackgroundTransparency = Library.Transparency.Card;
 		BorderSizePixel = 0;
 		Position = UDim2.fromOffset(0, InputH + Gap);
-		Size = UDim2.new(1, 0, 1, -(InputH + Gap + BtnH + Gap));
+		Size = UDim2.new(1, 0, 1, -ReservedH);
 		ClipsDescendants = true;
 		ZIndex = 3;
 		Parent = Container;
 	})
 	Library:AddCorner(ListFrame, Library.Rounding.Card)
 	Library:AddToRegistry(ListFrame, { BackgroundColor3 = 'MainColor' })
+
+	local function SyncListHeight()
+		if not Container or not Container:IsA('GuiObject') then
+			return
+		end
+		local ParentH = Container.AbsoluteSize.Y
+		if ParentH > 0 and (ParentH - ReservedH) < 120 then
+			ListFrame.Size = UDim2.new(1, 0, 0, 140)
+		else
+			ListFrame.Size = UDim2.new(1, 0, 1, -ReservedH)
+		end
+	end
+	SyncListHeight()
+	if Container and Container:IsA('GuiObject') then
+		Container:GetPropertyChangedSignal('AbsoluteSize'):Connect(SyncListHeight)
+	end
 
 	local ListScroll = Library:Create('ScrollingFrame', {
 		Name = 'Scroll';
@@ -1003,34 +1052,15 @@ function SaveManager:_SelectRow(Row)
 end
 
 function SaveManager:BuildConfigSection(tab)
-    assert(self.Library, 'Must set SaveManager.Library')
-
-    local Container
-
-    if tab.AddSection then
-        local Section = tab:AddSection('general')
-
-        Container = Section.Container or Section
-
-    elseif tab.AddPanel then
-        local Panel = tab:AddPanel()
-        Container = Panel.Container
-
-    elseif tab.Container then
-        Container = tab.Container
-    else
-        Container = tab
-    end
-
-    return self:_BuildConfigPanel(Container)
+	assert(self.Library, 'Must set SaveManager.Library')
+	local Container = ResolveGeneralSectionContainer(tab)
+	return self:_BuildConfigPanel(Container)
 end
 
 function SaveManager:BuildConfigSectionTab(configTab)
 	assert(self.Library, 'Must set SaveManager.Library')
-	if configTab.AddPanel then
-		return self:BuildConfigSection(configTab)
-	end
-	return self:_BuildConfigPanel(configTab.Container or configTab)
+	local Container = ResolveGeneralSectionContainer(configTab)
+	return self:_BuildConfigPanel(Container)
 end
 
 SaveManager:BuildFolderTree()
