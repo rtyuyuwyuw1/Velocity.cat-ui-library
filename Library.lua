@@ -8428,15 +8428,26 @@ if Config.Subtitle ~= nil and type(Config.Subtitle) ~= 'string' then Config.Subt
         LoadPortrait();
     end)
 
+    local BarMask = Library:Create('Frame', {
+        Name = 'SectionBarMask';
+        BackgroundTransparency = 1;
+        BorderSizePixel = 0;
+        Position = UDim2.new(0, 58, 0, 8);
+        Size = UDim2.new(1, -109, 0, 35);
+        ZIndex = 2;
+        ClipsDescendants = true;
+        Parent = Body;
+    });
+    Library:AddCorner(BarMask, Library.Rounding.Card);
     local SectionBar = Library:Create('Frame', {
         Name = 'SectionTabsBar';
         BackgroundColor3 = Library.MainColor;
         BackgroundTransparency = Library.Transparency.Card;
         BorderSizePixel = 0;
-        Position = UDim2.new(0, 58, 0, 8);
-        Size = UDim2.new(1, -109, 0, 35);
+        Position = UDim2.new(0, 0, 0, 0);
+        Size = UDim2.new(1, 0, 1, 0);
         ZIndex = 2;
-        Parent = Body;
+        Parent = BarMask;
     });
     Library:AddCorner(SectionBar, Library.Rounding.Card);
     Library:AddToRegistry(SectionBar, { BackgroundColor3 = 'MainColor' });
