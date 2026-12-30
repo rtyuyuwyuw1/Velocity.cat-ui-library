@@ -2,8 +2,6 @@ it's velocity.cat imgui in roblox luau
 
 made by rty
 
-preview: https://youtu.be/oIt9T9ToLtI
-
 ## Installation
 
 ```lua
@@ -20,18 +18,17 @@ local SaveManager  = loadstring(game:HttpGet(repo .. "addons/SaveManager.lua"))(
 
 ```lua
 local Window = Library:CreateWindow({
-    Title = "My Menu",
     Center = true,
     AutoShow = true,
     Resizable = true,
     Size = UDim2.fromOffset(700, 450),
 })
 
-local MainTab = Window:AddTab("Main")
-local MainSection = MainTab:AddSection("General")
-local MainCard = MainSection:AddLeftCard("Settings")
+local MainTab = Window:tab("Main")
+local MainSection = MainTab:section("General")
+local MainCard = MainSection:left_card("Settings")
 
-MainCard:AddToggle("MyToggle", {
+MainCard:checkbox("MyToggle", {
     Text = "Enable Feature",
     Default = false,
     Callback = function(Value)
@@ -39,6 +36,34 @@ MainCard:AddToggle("MyToggle", {
     end,
 })
 ```
+
+---
+
+## velocity.cat API names
+
+Widget functions follow the original velocity.cat / xui naming:
+
+| velocity.cat name | Purpose | Legacy alias |
+|---|---|---|
+| `Card:checkbox(Idx, Info)` | Toggle / checkbox with optional key bind | `AddToggle` |
+| `Card:slider_int(Idx, Info)` | Integer slider | `AddSlider` |
+| `Card:slider_float(Idx, Info)` | Floating-point slider | `AddSlider` |
+| `Card:slider(Idx, Info)` | Generic slider (auto int/float) | `AddSlider` |
+| `Card:combo(Idx, Info)` | Single-select dropdown | `AddDropdown` |
+| `Card:multicombo(Idx, Info)` | Multi-select dropdown | `AddDropdown` |
+| `Card:keybind(Idx, Info)` | Standalone keybind button | `AddKeyPicker` |
+| `Card:color_picker(Idx, Info)` | Color picker row (also `Label:color_picker`) | `AddColorPicker` |
+| `Card:text_input(Idx, Info)` | Text input | `AddInput` |
+| `Card:button(...)` | Button | `AddButton` |
+| `Card:text(Label, WrapOrColor)` | Text label | `AddLabel` |
+| `Card:separator()` | Separator line | `AddDivider` |
+| `Card:popup(Label, Width)` | Popup child panel | `AddPopup` |
+| `Card:row(Columns)` | Row of columns | `AddRow` |
+| `Card:dependency()` | Dependency box | `AddDependencyBox` |
+
+All legacy `Add*` names remain available as aliases. Layout helpers also expose `Window:tab`, `Tab:section`, `Tab:card`, `Tab:left_card` and `Tab:right_card`.
+
+Checkbox binds with no key (`Key = "None"` / omitted) do not draw an inline key badge. Right-clicking the checkbox opens the bind overlay (key / mode / clear bind), matching velocity.cat. Sliders support double-click value editing (Enter commit, Esc cancel) and Left/Right arrow nudging while hovered.
 
 ---
 
@@ -52,6 +77,19 @@ Library.CustomLogoSize = Vector2.new(33, 33)
 ```
 
 The default logo is the velocity.cat mark. `CustomLogoURL` and `CustomLogoFile` are both supported; when neither is set the built-in logo is used.
+
+```lua
+Library.CustomLogoFile = "my_logo.png"
+Library.CustomLogoSize = Vector2.new(33, 33)
+```
+
+The same resolved logo is shared by the intro splash, the watermark icon and the window sidebar logo. `Library:CreateWindow` calls `Library:ResolveLogo()` automatically, so setting the fields above before creating the window updates all three. When changing the logo or `CustomLogoSize` after the window already exists, call `Library:ResolveLogo()` to resync every logo. If no asset resolver or logo file is available, the intro and watermark show the `A` fallback glyph and the window shows its fallback logo.
+
+---
+
+## Fonts
+
+The library embeds the Inter 18pt SemiBold and Bold subsets used by velocity.cat and loads them as `FontFace` assets at startup (`Inter-SemiBold.ttf` for the base UI face and `Inter-Bold.ttf` for bold labels). Every text label, button and text box created through the library uses Inter. `GetTextBounds` scales the embedded Inter advance widths with Roblox's glyph bounds (`head` yMax - yMin: 2958 units for SemiBold, 2968 for Bold) and rounds up like the velocity.cat font measure. Watermark and keybind HUD text is additionally measured with `TextService:GetTextBoundsAsync` using the active Inter `FontFace` and cached per face, size and string, so tight pill backgrounds hug the rendered text without extra right-side space; if that API is unavailable or fails, the embedded metrics remain as the fallback. If the executor cannot load custom font assets, text falls back to the built-in Gotham fonts with matching weights. No extra font files need to be installed.
 
 ---
 
@@ -108,7 +146,7 @@ Library:CreateWindow({
 
 | Method | Description |
 |---|---|
-| `Window:AddTab(Name, Options)` | Creates a new top-level tab |
+| `Window:tab(Name, Options)` | Creates a new top-level tab |
 | `Window:SetOpen(bool)` | Opens or closes the window |
 
 ---
@@ -118,7 +156,7 @@ Library:CreateWindow({
 Tabs appear in the left sidebar.
 
 ```lua
-local Combat = Window:AddTab("Combat", {
+local Combat = Window:tab("Combat", {
     Icon = "crosshair",
     DefaultSection = "Main",
 })
@@ -133,11 +171,11 @@ local Combat = Window:AddTab("Combat", {
 
 | Method | Description |
 |---|---|
-| `Tab:AddSection(Name)` | Creates a section (sub-tab) |
-| `Tab:AddSubTab(Name)` | Alias for `AddSection` |
-| `Tab:AddCard(Info)` | Adds a card to the default section |
-| `Tab:AddLeftCard(Name)` | Adds a left-side card to the default section |
-| `Tab:AddRightCard(Name)` | Adds a right-side card to the default section |
+| `Tab:section(Name)` | Creates a section (sub-tab) |
+| `Tab:AddSubTab(Name)` | Legacy alias for `section` |
+| `Tab:card(Info)` | Adds a card to the default section |
+| `Tab:left_card(Name)` | Adds a left-side card to the default section |
+| `Tab:right_card(Name)` | Adds a right-side card to the default section |
 | `Tab:ShowTab()` | Shows this tab |
 | `Tab:HideTab()` | Hides this tab |
 
@@ -148,20 +186,20 @@ local Combat = Window:AddTab("Combat", {
 Sections are sub-tabs inside a tab. They render as a pill bar at the top of the tab content area.
 
 ```lua
-local AimbotSection = Combat:AddSection("Aimbot")
-local SilentSection = Combat:AddSection("Silent")
+local AimbotSection = Combat:section("Aimbot")
+local SilentSection = Combat:section("Silent")
 ```
 
 ### Section methods
 
 | Method | Description |
 |---|---|
-| `Section:AddCard(Info)` | Creates a card with `{ Name, Side }` |
-| `Section:AddLeftCard(Name)` | Creates a card on the left column |
-| `Section:AddRightCard(Name)` | Creates a card on the right column |
-| `Section:AddTabCard(Info)` | Creates a card containing sub-tabs |
-| `Section:AddLeftTabCard(Name)` | Same as `AddTabCard` but on left side |
-| `Section:AddRightTabCard(Name)` | Same as `AddTabCard` but on right side |
+| `Section:card(Info)` | Creates a card with `{ Name, Side }` |
+| `Section:left_card(Name)` | Creates a card on the left column |
+| `Section:right_card(Name)` | Creates a card on the right column |
+| `Section:tab_card(Info)` | Creates a card containing sub-tabs |
+| `Section:left_tab_card(Name)` | Same as `tab_card` but on left side |
+| `Section:right_tab_card(Name)` | Same as `tab_card` but on right side |
 
 ---
 
@@ -170,7 +208,7 @@ local SilentSection = Combat:AddSection("Silent")
 Cards are rounded containers that hold controls. Cards **do not display a title** — the `Name` is used internally for registration.
 
 ```lua
-local Card = Section:AddLeftCard("Main")
+local Card = Section:left_card("Main")
 ```
 
 Card methods are inherited from `BaseCard` and include every control-adding method listed below.
@@ -181,10 +219,10 @@ Card methods are inherited from `BaseCard` and include every control-adding meth
 
 All controls are added to a card. Most return the created control object.
 
-### Toggle
+### Checkbox (toggle)
 
 ```lua
-Card:AddToggle("MyToggle", {
+Card:checkbox("MyToggle", {
     Text        = "Enable Feature",
     Tooltip     = "Turns the feature on/off",
     Default     = false,
@@ -213,7 +251,7 @@ Card:AddToggle("MyToggle", {
 | `NoHUD` | `boolean` | Hides the bind from the keybind HUD |
 | `Callback` | `function(boolean)` | Called on value change |
 
-When `Key` is set, an inline key badge appears next to the toggle label. Clicking the badge starts listening for a new key, and right-clicking the toggle row opens the bind menu. See [Keybinds](#keybinds).
+When `Key` is set to an actual key, an inline key badge appears next to the toggle label. If `Key` is omitted or `"None"`, the badge is not rendered in the UI. Clicking the badge starts listening for a new key, and right-clicking the toggle row opens the bind overlay (key / mode / clear bind). See [Keybinds](#keybinds).
 
 The toggle object supports:
 
@@ -238,12 +276,13 @@ Toggles.MyToggle:SetBind({ Key = "E", Mode = "toggle", Excludes = OtherToggle })
 ### Slider
 
 ```lua
-Card:AddSlider("MySlider", {
+Card:slider_int("MySlider", {
     Text        = "Volume",
-    Default     = 50,
+    Default     = 80,
     Min         = 0,
     Max         = 100,
     Rounding    = 0,
+    Unit        = "%",
     Compact     = false,
     Tooltip     = "Adjust volume",
     Callback    = function(Value) end,
@@ -255,12 +294,15 @@ Card:AddSlider("MySlider", {
 })
 ```
 
+Sliders show the current value followed by `Unit`, for example `80%` or `80 ms`, instead of `80/100`. `Suffix` is accepted as an alias for `Unit`. `FormatDisplayValue` can override the text completely; returning `nil` falls back to the value and unit.
+
 | Field | Type | Description |
 |---|---|---|
 | `Text` | `string` | Display label |
 | `Default` | `number` | Initial value |
 | `Min` / `Max` | `number` | Bounds |
 | `Rounding` | `number` | Decimal places |
+| `Unit` / `Suffix` | `string` | Appended to the value, such as `"%"` or `" ms"` |
 | `Compact` | `boolean` | Compact layout |
 | `FormatDisplayValue` | `function(slider, value)` | Custom value display |
 
@@ -269,7 +311,7 @@ Card:AddSlider("MySlider", {
 ### Dropdown
 
 ```lua
-Card:AddDropdown("MyDropdown", {
+Card:combo("MyDropdown", {
     Text        = "Mode",
     Values      = { "Option A", "Option B", "Option C" },
     Default     = 1,
@@ -307,7 +349,7 @@ end
 ### Input
 
 ```lua
-Card:AddInput("MyTextbox", {
+Card:text_input("MyTextbox", {
     Text                = "Username",
     Default             = "",
     Numeric             = false,
@@ -332,7 +374,7 @@ Card:AddInput("MyTextbox", {
 ### Button
 
 ```lua
-local MyButton = Card:AddButton({
+local MyButton = Card:button({
     Text        = "Click Me",
     Func        = function() end,
     DoubleClick = false,
@@ -353,7 +395,7 @@ local MyButton = Card:AddButton({
 #### Sub-button
 
 ```lua
-MyButton:AddButton({
+MyButton:button({
     Text        = "Secondary",
     Func        = function() end,
     DoubleClick = true,
@@ -367,16 +409,16 @@ A sub-button renders alongside the main button (half width each).
 ### Label
 
 ```lua
-Card:AddLabel("Hello, world!")
-Card:AddLabel("This wraps.\n\n\nIt spans multiple lines.", true)
+Card:text("Hello, world!")
+Card:text("This wraps.\n\n\nIt spans multiple lines.", true)
 ```
 
 | Signature | Description |
 |---|---|
-| `AddLabel(text)` | Single-line label |
-| `AddLabel(text, true)` | Multi-line wrapped label |
-| `AddLabel(text, DoesWrap, Index)` | Label stored at `Labels[Index]` |
-| `AddLabel(text, { Text = ..., DoesWrap = ... })` | Table options |
+| `text(text)` | Single-line label |
+| `text(text, true)` | Multi-line wrapped label |
+| `text(text, DoesWrap, Index)` | Label stored at `Labels[Index]` |
+| `text(text, { Text = ..., DoesWrap = ... })` | Table options |
 
 Labels with `DoesWrap = false` support `AddKeyPicker` and `AddColorPicker` directly.
 
@@ -385,7 +427,7 @@ Labels with `DoesWrap = false` support `AddKeyPicker` and `AddColorPicker` direc
 ### Divider
 
 ```lua
-Card:AddDivider()
+Card:separator()
 ```
 
 Draws a horizontal separator line.
@@ -397,7 +439,7 @@ Draws a horizontal separator line.
 Color pickers attach to a **label** (or a toggle):
 
 ```lua
-Card:AddLabel("Color"):AddColorPicker("MyColor", {
+Card:text("Color"):color_picker("MyColor", {
     Default      = Color3.fromRGB(255, 0, 0),
     Title        = "Pick a color",
     Transparency = 0,
@@ -430,7 +472,7 @@ end)
 Key pickers attach to a label or a toggle. They render as the Velocity standalone keybind: an 80×22 button on the left of a 22px row, with the description label beside it. While waiting for input the button shows `...` with a pulsing accent gradient and animated border.
 
 ```lua
-Card:AddLabel("Keybind"):AddKeyPicker("MyKey", {
+Card:text("Keybind"):keybind("MyKey", {
     Default         = "rmb",
     Mode            = "Toggle",
     SyncToggleState = false,
@@ -534,7 +576,7 @@ While the menu is listening, pressing a key assigns it (the menu stays open), cl
 
 ### Keybind HUD
 
-Active binds are listed at the left side of the screen with a `keybinds` header. Rows are added and removed with short fades and slide into place. Toggle-mode names use the dim accent color, hold-mode names use the accent color, and binds with `Bind.ValueText` show an accent value pill.
+Active binds are listed at the left side of the screen with a `keybinds` header. The header icon is the velocity.cat command symbol rendered as a 12px glyph inside a 20px accent badge. Rows are added and removed with short fades and slide into place. Toggle-mode names use the dim accent color, hold-mode names use the accent color, and binds with `Bind.ValueText` show an accent value pill.
 
 ```lua
 Library.ShowToggleFrameInKeybinds = true
@@ -564,13 +606,13 @@ Toggles.AimbotToggle.Bind.ValueText = "Head"
 Dependency boxes show or hide their children based on the value of other controls.
 
 ```lua
-local ControlToggle = Card:AddToggle("ControlToggle", { Text = "Enable" })
+local ControlToggle = Card:checkbox("ControlToggle", { Text = "Enable" })
 
-local Depbox = Card:AddDependencyBox()
-Depbox:AddSlider("SubSlider", { Text = "Sub Slider", Default = 50, Min = 0, Max = 100 })
+local Depbox = Card:dependency()
+Depbox:slider_int("SubSlider", { Text = "Sub Slider", Default = 50, Min = 0, Max = 100 })
 
-local SubDepbox = Depbox:AddDependencyBox()
-SubDepbox:AddLabel("Visible only when both conditions pass.")
+local SubDepbox = Depbox:dependency()
+SubDepbox:text("Visible only when both conditions pass.")
 
 Depbox:SetupDependencies({
     { Toggles.ControlToggle, true },
@@ -656,6 +698,8 @@ Library.ThemePresetIndex = 1
 Library:ApplyThemePreset(1, true)
 ```
 
+When `ThemeManager.DefaultTheme` is `"Default"` (the initial value), `ThemeManager:LoadDefault()` applies preset index 1. A custom preset inserted at index 1 therefore becomes the default theme and is not replaced by the built-in `Default` preset. Calling `ThemeManager:ApplyTheme("Default")` still selects the built-in preset by name (index 2 after the insertion).
+
 ---
 
 ## Loading Screen
@@ -681,11 +725,11 @@ Library.IntroLogoAspect = 17 / 14
 Adds a three-dot button to the right edge of the last control row in a card. For dropdowns and inputs the dots sit on that control's label row, leaving the selection box or text box unobstructed. Clicking it opens a floating panel underneath the dots; clicking outside closes it. The popup behaves like a card, so every control method is available on it.
 
 ```lua
-local MiscTab = Window:AddTab("Misc")
-local InterfaceSection = MiscTab:AddSection("Interface")
-local WatermarkCard = InterfaceSection:AddLeftCard("Watermark")
+local MiscTab = Window:tab("Misc")
+local InterfaceSection = MiscTab:section("Interface")
+local WatermarkCard = InterfaceSection:left_card("Watermark")
 
-local WatermarkToggle = WatermarkCard:AddToggle("WatermarkEnabled", {
+local WatermarkToggle = WatermarkCard:checkbox("WatermarkEnabled", {
     Text = "Watermark",
     Default = true,
     Callback = function(Value)
@@ -693,9 +737,9 @@ local WatermarkToggle = WatermarkCard:AddToggle("WatermarkEnabled", {
     end,
 })
 
-local WatermarkPopup = WatermarkCard:AddPopup("WatermarkPopup", 200)
+local WatermarkPopup = WatermarkCard:popup("WatermarkPopup", 200)
 
-WatermarkPopup:AddToggle("WatermarkFps", {
+WatermarkPopup:checkbox("WatermarkFps", {
     Text = "FPS",
     Default = true,
     Callback = function(Value)
@@ -703,7 +747,7 @@ WatermarkPopup:AddToggle("WatermarkFps", {
     end,
 })
 
-WatermarkPopup:AddToggle("WatermarkPing", {
+WatermarkPopup:checkbox("WatermarkPing", {
     Text = "Ping",
     Default = true,
     Callback = function(Value)
@@ -720,7 +764,7 @@ WatermarkPopup:Toggle()
 
 | Member | Description |
 |---|---|
-| `Card:AddPopup(Label, Width)` | Adds three dots at the end of the previous control row and returns the popup |
+| `Card:popup(Label, Width)` | Adds three dots at the end of the previous control row and returns the popup |
 | `Popup:Open()` | Opens the popup |
 | `Popup:Close()` | Closes the popup |
 | `Popup:Toggle()` | Toggles the popup |
@@ -765,15 +809,53 @@ Keypickers are saved as `{ key = object.Value, mode = object.Mode }`, so binds s
 ```lua
 Library:Notify("Message", 3)
 Library:Notify("Message", nil, 4590657391)
+Library:Notify("hit Player for 100 at Head", nil, { HighlightText = { "Player", "100", "Head" } })
 ```
 
-Notifications are positioned by `Library.NotifySide` (`"Left"` or `"Right"`). The second argument is the duration in seconds and the third is an optional sound ID.
+The second argument is the duration in seconds and the third is either an optional sound ID or a per-call options table (`SoundId`, `HighlightText`, `HighlightColor`, `Icon`, `IconColor`, `Animation`, `AnimationDuration`, `Alignment`, `Duration`). Per-call options never mutate `Library.NotifyConfig`.
+
+### Notify configuration
+
+```lua
+Library:SetNotifyConfig({
+    Alignment = "Left",
+    AlignY = "Top",
+    PositionX = 10,
+    PositionY = 10,
+    Transparency = 0,
+    HighlightText = {},
+    HighlightColor = nil,
+    Animation = "Slide",
+    AnimationDuration = 0.45,
+    Icon = "Profile",
+    IconColor = nil,
+    Duration = 5,
+})
+
+Library:SetNotifyTransparency(0.2)
+```
+
+| Option | Type | Description |
+|---|---|---|
+| `Alignment` / `BarSide` | `string` | Horizontal side: `"Left"`, `"Center"` or `"Right"`; also stored in `Library.NotifySide` |
+| `AlignY` | `string` | Vertical side: `"Top"`, `"Center"` or `"Bottom"` |
+| `PositionX` / `PositionY` | `number` | Screen inset in pixels from the chosen sides |
+| `Transparency` | `number` | Master notification transparency from `0` to `1` (`SetNotifyTransparency` does the same) |
+| `HighlightText` | `string` or `string[]` | Words or phrases highlighted in the notification text; matching is case-insensitive and longest term wins. When empty or `{}`, the whole message uses the highlight color |
+| `HighlightColor` | `Color3` | Color for highlighted text; defaults to the current accent color |
+| `Animation` | `string` | Popup animation: `"Slide"`, `"Pop"`, `"Scale"`, `"Fade"` or `"None"` |
+| `AnimationDuration` | `number` | Popup animation length in seconds; `0` behaves like `"None"` |
+| `Icon` | `string` or `number` | Icon shown in the accent badge: `"Profile"`, `"Check"`, `"Info"`, `"Warning"`, `"Cross"`, `"Logo"`, `"None"`, an image asset ID or a `rbxasset` string |
+| `IconColor` | `Color3` | Badge color for the icon; defaults to the current accent color |
+| `Duration` | `number` | Default duration for calls that omit the time argument |
+
+Notifications slide in from the chosen side with a back-out curve, fade their background, badge and text, then slide out and destroy themselves after the duration. `Library:SetNotifyConfig` re-applies alignment and transparency to live notifications immediately.
 
 ---
 
 ## Watermark
 
-The watermark is the Velocity multi-pill bar anchored to the top right. It shows the `velocity.cat` logo pill followed by user, map, ping, velocity, FPS, tick and time pills. The width animates as sections appear or change.
+The watermark is the Velocity multi-pill bar anchored to the top right. It shows the `velocity.cat` logo pill followed by user, map, ping, velocity, FPS, tick and time pills. Each pill is 20px high inside the 24px bar with an 8px text inset, a 2px gap between pills and a 6px inner radius. The width animates as sections appear or change.
 
 ```lua
 Library:SetWatermarkOptions({
@@ -906,6 +988,11 @@ Call `Library:Unload()` to destroy the UI and disconnect all signals. `Library:D
 | `Library.IntroEnabled` | `boolean` | Show the loading screen |
 | `Library.IntroDuration` | `number` | Minimum loading screen time |
 | `Library.IntroLogoAspect` | `number` | Intro logo aspect ratio |
+| `Library.CustomLogoURL` | `string` \| `nil` | Remote custom logo image URL |
+| `Library.CustomLogoFile` | `string` \| `nil` | Custom logo file in the executor workspace |
+| `Library.CustomLogoSize` | `Vector2` \| `nil` | Custom logo display box and aspect ratio |
+| `Library.LogoAsset` | `string` \| `nil` | Resolved asset used by the intro, watermark and window logos |
+| `Library.UseInterFont` | `boolean` | Whether the embedded Inter font faces loaded |
 | `Library.FontSize` | `number` | Base font size |
 | `Library.AccentColor` | `Color3` | Active accent color |
 | `Library.MainColor` | `Color3` | Active main background |
