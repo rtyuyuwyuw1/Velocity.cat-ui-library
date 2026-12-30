@@ -118,7 +118,6 @@ local Library = {
     SectionPillDragging = false;
     SectionPillLastWinX = 0;
     SectionPillOffset = 0;
-    SectionPillOffsetTarget = 0;
 
     WatermarkOptions = {
         Enabled = true;
@@ -8556,14 +8555,14 @@ if Config.Subtitle ~= nil and type(Config.Subtitle) ~= 'string' then Config.Subt
         SectionPill.Position = UDim2.new(Index / Count + OffsetFraction, 0, 0, 0);
         SectionPill.Size = UDim2.new(1 / Count, 0, 1, 0);
     end;
+    local SectionPillAnim = Library:CreateAnimation(18, 1, function(Value)
+        UpdateSectionPillLayout(Value);
+    end);
     Library.SectionPillRedraw = function()
         if SectionPillAnim then
             UpdateSectionPillLayout(SectionPillAnim.Value);
         end;
     end;
-    local SectionPillAnim = Library:CreateAnimation(18, 1, function(Value)
-        UpdateSectionPillLayout(Value);
-    end);
     local function SnapSectionPill(Index, Count)
         ActiveSectionCount = Count;
         SectionPillPlaced = true;
