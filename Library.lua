@@ -999,6 +999,17 @@ local function BindModeName(Mode)
 end;
 Library.BindModeName = BindModeName;
 
+-- Matches velocity.cat's xui::parse_label: visible text before "##", full label as ID.
+local function ParseLabel(Label)
+    Label = tostring(Label or '');
+    local Pos = string.find(Label, '##', 1, true);
+    if not Pos then
+        return Label, Label;
+    end;
+    return string.sub(Label, 1, Pos - 1), Label;
+end;
+Library.ParseLabel = ParseLabel;
+
 local function ByteColor(Color, Alpha)
     return {
         R = math.floor(Color.R * 255 + 0.5);
@@ -3820,7 +3831,7 @@ end);
                 Position = UDim2.fromOffset(88, 0);
                 Size = UDim2.new(1, -98, 1, 0);
                 TextSize = Library.FontSize;
-                Text = Info.Text or '';
+                Text = ParseLabel(Info.Text or '');
                 TextWrapped = false;
                 TextXAlignment = Enum.TextXAlignment.Left;
                 TextYAlignment = Enum.TextYAlignment.Center;
@@ -4024,6 +4035,11 @@ end);
 
         return self;
     end;
+
+    -- velocity.cat / xui style names (Add* names stay as compatibility aliases).
+    Funcs.color_picker = Funcs.AddColorPicker;
+    Funcs.color_picker_alpha = Funcs.AddColorPickerAlpha;
+    Funcs.keybind = Funcs.AddKeyPicker;
 
     BaseAddons.__index = Funcs;
     BaseAddons.__namecall = function(Table, Key, ...)
@@ -4475,6 +4491,7 @@ end);
     end;
     function Funcs:AddLabel(Text, DoesWrap)
         local Label = {};
+        local DisplayText = ParseLabel(Text);
 
         local Card = self;
         local Container = Card.Container;
@@ -4482,14 +4499,14 @@ end);
         local TextLabel = Library:CreateLabel({
             Size = UDim2.new(1, 0, 0, 18);
             TextSize = Library.FontSize;
-            Text = Text;
+            Text = DisplayText;
             TextWrapped = DoesWrap or false,
             TextXAlignment = Enum.TextXAlignment.Left;
             ZIndex = 5;
             Parent = Container;
         });
         if DoesWrap then
-            local Y = select(2, Library:GetTextBounds(Text, Library.Font, Library.FontSize, Vector2.new(TextLabel.AbsoluteSize.X, math.huge)))
+            local Y = select(2, Library:GetTextBounds(DisplayText, Library.Font, Library.FontSize, Vector2.new(TextLabel.AbsoluteSize.X, math.huge)))
             TextLabel.Size = UDim2.new(1, 0, 0, Y)
         else
             Library:Create('UIListLayout', {
@@ -4501,14 +4518,17 @@ end);
             });
         end
 
+        Label.Text = DisplayText;
         Label.TextLabel = TextLabel;
         Label.Container = Container;
         Label.ParentCard = Card;
         function Label:SetText(Text)
-            TextLabel.Text = Text
+            local NewDisplay = ParseLabel(Text);
+            Label.Text = NewDisplay;
+            TextLabel.Text = NewDisplay
 
             if DoesWrap then
-                local Y = select(2, Library:GetTextBounds(Text, Library.Font, Library.FontSize, Vector2.new(TextLabel.AbsoluteSize.X, math.huge)))
+                local Y = select(2, Library:GetTextBounds(NewDisplay, Library.Font, Library.FontSize, Vector2.new(TextLabel.AbsoluteSize.X, math.huge)))
                 TextLabel.Size = UDim2.new(1, 0, 0, Y)
             end
 
@@ -4529,12 +4549,12 @@ end);
         local function ProcessButtonParams(Class, Obj, ...)
             local Props = select(1, ...)
             if type(Props) == 'table' then
-                Obj.Text = Props.Text
+                Obj.Text = ParseLabel(Props.Text)
                 Obj.Func = Props.Func
                 Obj.DoubleClick = Props.DoubleClick
                 Obj.Tooltip = Props.Tooltip
             else
-                Obj.Text = select(1, ...)
+                Obj.Text = ParseLabel(select(1, ...))
                 Obj.Func = select(2, ...)
             end
 
@@ -4783,10 +4803,11 @@ end);
         local Card = self;
         local Container = Card.Container;
 
+        local DisplayText = ParseLabel(Info.Text);
         local InputLabel = Library:CreateLabel({
             Size = UDim2.new(1, 0, 0, 17);
             TextSize = Library.FontSize;
-            Text = Info.Text;
+            Text = DisplayText;
             TextColor3 = Library.AccentColor;
             TextTransparency = Library.Transparency.Dim;
             TextXAlignment = Enum.TextXAlignment.Left;
@@ -4968,8 +4989,8 @@ end);
     end;
 
     function Funcs:AddToggle(Idx, Info)
-        assert(Info.Text, 'AddInput: Missing `Text` string.')
-        
+        assert(Info.Text, 'checkbox: Missing `Text` string.')
+        local DisplayText = ParseLabel(Info.Text);
         local HasKeyField = (Info.Key ~= nil) or (Info.BindKey ~= nil);
 
         local Toggle = {
@@ -4981,6 +5002,7 @@ end);
             Risky = Info.Risky,
             Hovered = false,
             HasKeyField = HasKeyField,
+            Text = DisplayText,
         };
         local Card = self;
         local Container = Card.Container;
@@ -5020,7 +5042,7 @@ end);
             Position = UDim2.new(1, 8, 0, 0);
             Size = UDim2.new(0, 200, 1, 0);
             TextSize = Library.FontSize;
-            Text = Info.Text;
+            Text = DisplayText;
             TextXAlignment = Enum.TextXAlignment.Left;
             TextTruncate = Enum.TextTruncate.AtEnd;
             ZIndex = 6;
@@ -5074,15 +5096,15 @@ end);
             ZIndex = 9;
             Parent = ToggleOuter;
         });
-local BindKey = Info.Key or Info.BindKey;
-if BindKey == 'None' or BindKey == 'none' or BindKey == '' then
-    BindKey = nil;
-end;
+        local BindKey = Info.Key or Info.BindKey;
+        if BindKey == 'None' or BindKey == 'none' or BindKey == '' then
+            BindKey = nil;
+        end;
         local Bind = Library:CreateBind(Toggle, 'toggle', {
-            Key = Info.Key or Info.BindKey;
+            Key = BindKey;
             Mode = Info.BindMode or Info.Mode;
             Excludes = Info.Excludes;
-            Label = Info.Text;
+            Label = DisplayText;
             NoHUD = Info.NoHUD or Info.HideInKeybinds or false;
         });
         Toggle.Bind = Bind;
@@ -5090,7 +5112,8 @@ end;
             Bind.Active = true;
             Bind.Value = true;
         elseif Bind.Mode == 'toggle' then
-            Bind.Active = Toggle.Value and true or false;
+            -- Matches velocity.cat binds::register_setting: no key means the bind starts inactive.
+            Bind.Active = Bind.Key ~= nil and (Toggle.Value and true or false) or false;
             Bind.Value = Bind.Active;
         elseif Bind.Key == nil then
             Bind.Active = false;
@@ -5106,9 +5129,9 @@ end;
                 return;
             end;
             local Listening = Library.ListeningBind == Bind;
-            local BadgeText = Listening and '...' or (BindKeyName(Bind.Key) or '');
+            local BadgeText = Listening and '...' or (BindKeyName(Bind.Key) or 'none');
             local KW, KH = Library:GetTextBounds(BadgeText, Library.Font, Library.FontSize);
-            local LabelFull = Library:GetTextBounds(ToggleLabel.Text or Info.Text or '', Library.Font, Library.FontSize);
+            local LabelFull = Library:GetTextBounds(ToggleLabel.Text or DisplayText or '', Library.Font, Library.FontSize);
             local Width = Container.AbsoluteSize.X;
             if Width <= 0 then
                 Width = 300;
@@ -5119,7 +5142,8 @@ end;
             local BadgeH = KH + 2;
             local BadgeX = 24 + DisplayedW + 4;
             local BadgeY = (16 - BadgeH) / 2;
-            local Show = (Bind.Key ~= nil or Listening or (Toggle.HasKeyField and Bind.Key == nil)) and (BadgeX + BadgeW < Width);
+            -- velocity.cat only draws the inline key badge when a key is bound or while listening.
+            local Show = (Bind.Key ~= nil or Listening) and (BadgeX + BadgeW < Width);
             Badge.Position = UDim2.fromOffset(BadgeX, BadgeY);
             Badge.Size = UDim2.fromOffset(BadgeW, BadgeH);
             Badge.Visible = Show;
@@ -5128,7 +5152,7 @@ end;
             BadgeLabel.Size = UDim2.fromOffset(KW, KH);
             local BasePos = ToggleInner.AbsolutePosition;
             local Rect = { X = BasePos.X + BadgeX, Y = BasePos.Y + BadgeY, W = BadgeW, H = BadgeH };
-            Bind.BadgeRect = Rect;
+            Bind.BadgeRect = Show and Rect or nil;
             if Listening then
                 Library.ListeningBadgeRect = Rect;
             end;
@@ -5247,6 +5271,16 @@ end;
                 BadgeHovered = true;
                 Library.ConsumedInput = true;
                 UpdateBadge();
+            elseif Input.UserInputType == Enum.UserInputType.MouseButton2 then
+                if Library.ConsumedInput or Library.ActiveKeybind or Library.ActiveBindOverlay or Library.ListeningBind then
+                    return;
+                end;
+                if Library:IsBlockedByPopup(Badge) then
+                    return;
+                end;
+                local X, Y = InputPosition(Input);
+                Library:OpenBindOverlay(Bind, X, Y, ToggleInner);
+                Library.ConsumedInput = true;
             end;
         end);
 
@@ -5276,9 +5310,15 @@ end;
             if Options.Excludes ~= nil then
                 Bind.Excludes = Options.Excludes;
             end;
-            if Bind.Mode == 'toggle' or Bind.Mode == 'always' then
-                Bind.Active = Toggle.Value and true or false;
+            if Bind.Mode == 'always' then
+                Bind.Active = true;
+                Bind.Value = true;
+            elseif Bind.Mode == 'toggle' then
+                Bind.Active = Bind.Key ~= nil and (Toggle.Value and true or false) or false;
                 Bind.Value = Bind.Active;
+            elseif Bind.Key == nil then
+                Bind.Active = false;
+                Bind.Value = false;
             end;
             UpdateBadge();
             return Bind;
@@ -5372,19 +5412,22 @@ end;
     end;
 
     function Funcs:AddSlider(Idx, Info)
-        assert(Info.Default, 'AddSlider: Missing default value.');
-        assert(Info.Text, 'AddSlider: Missing slider text.');
-        assert(Info.Min, 'AddSlider: Missing minimum value.');
-        assert(Info.Max, 'AddSlider: Missing maximum value.');
-        assert(Info.Rounding, 'AddSlider: Missing rounding value.');
+        assert(Info.Default, 'slider: Missing default value.');
+        assert(Info.Text, 'slider: Missing slider text.');
+        assert(Info.Min, 'slider: Missing minimum value.');
+        assert(Info.Max, 'slider: Missing maximum value.');
+        assert(Info.Rounding, 'slider: Missing rounding value.');
+        local DisplayText = ParseLabel(Info.Text);
         local Slider = {
             Value = Info.Default;
             Default = Info.Default;
             Min = Info.Min;
             Max = Info.Max;
             Rounding = Info.Rounding;
+            IsFloat = Info.IsFloat ~= nil and Info.IsFloat or ((tonumber(Info.Rounding) or 0) > 0);
             MaxSize = 232;
             Type = 'Slider';
+            Text = DisplayText;
             Callback = Info.Callback or function(Value) end;
         };
 
@@ -5404,7 +5447,7 @@ end;
                 Position = UDim2.new(0, 0, 0, 0);
                 Size = UDim2.new(1, -64, 0, 17);
                 TextSize = Library.FontSize;
-                Text = Info.Text;
+                Text = DisplayText;
                 TextColor3 = Library.AccentColor;
                 TextTransparency = Library.Transparency.Dim;
                 TextXAlignment = Enum.TextXAlignment.Left;
@@ -5428,6 +5471,30 @@ end;
         });
         Library:RemoveFromRegistry(DisplayLabel);
         Library:AddToRegistry(DisplayLabel, { TextColor3 = 'AccentColor' });
+        -- Inline value editor, opened by double-clicking the value text (velocity.cat xui slider edit box).
+        local EditBox = Library:Create('TextBox', {
+            BackgroundColor3 = Library.MainColor;
+            BackgroundTransparency = Library.Transparency.Button;
+            BorderSizePixel = 0;
+            Position = Info.Compact and UDim2.new(0, 0, 0, 0) or UDim2.new(1, -64, 0, 0);
+            Size = Info.Compact and UDim2.new(1, 0, 0, 17) or UDim2.new(0, 64, 0, 17);
+            ClearTextOnFocus = false;
+            Text = '';
+            PlaceholderText = '';
+            TextSize = Library.FontSize;
+            TextColor3 = Library.FontColor;
+            TextXAlignment = Enum.TextXAlignment.Right;
+            Visible = false;
+            ZIndex = 12;
+            Parent = SliderOuter;
+        });
+        Library:AddCorner(EditBox, Library.Rounding.Control);
+        local EditBoxStroke = Library:Create('UIStroke', {
+            Color = Library.AccentColor;
+            Thickness = 1;
+            ApplyStrokeMode = Enum.ApplyStrokeMode.Border;
+            Parent = EditBox;
+        });
         local SliderInner = Library:Create('Frame', {
             BackgroundColor3 = Library.MainColor;
             BackgroundTransparency = Library.Transparency.Card;
@@ -5474,16 +5541,29 @@ end;
         });
         local IsSliderHovered = false;
         local IsSliderDragging = false;
-        local SliderHoverAnim, SliderValueAnim;
+        local IsValueHovered = false;
+        local IsEditing = false;
+        local CurrentEditBuffer = '';
+        local SliderHoverAnim, SliderValueAnim, SliderValueHoverAnim;
         local function UpdateSliderVisual()
             local Hover = SliderHoverAnim and SliderHoverAnim.Value or 0;
+            local ValueHover = SliderValueHoverAnim and SliderValueHoverAnim.Value or 0;
             local Active = IsSliderDragging and 1 or 0;
             if SliderLabel then
                 SliderLabel.TextColor3 = Library.AccentColor:Lerp(Library.FontColor, Hover);
                 SliderLabel.TextTransparency = Library.Transparency.Dim + (Library.Transparency.Text - Library.Transparency.Dim) * Hover;
             end;
-            local ValueHighlight = math.max(Hover * 0.65, Active * 0.85);
+            local ValueHighlight = math.max(Hover * 0.65, ValueHover * 0.65, Active * 0.85, IsEditing and 0.85 or 0);
             DisplayLabel.TextTransparency = Library.Transparency.Dim + (0 - Library.Transparency.Dim) * ValueHighlight;
+            DisplayLabel.Visible = not IsEditing;
+            EditBox.Visible = IsEditing;
+            if IsEditing then
+                EditBox.BackgroundColor3 = Library:LightenColor(Library.MainColor, 1.08);
+                EditBox.BackgroundTransparency = Library.Transparency.Button;
+                EditBox.TextColor3 = Library.FontColor;
+                EditBoxStroke.Color = Library.AccentColor;
+                EditBoxStroke.Transparency = 0;
+            end;
             local CurrentValue = SliderValueAnim and SliderValueAnim.Value or Slider.Value;
             local X = math.ceil(Library:MapValue(CurrentValue, Slider.Min, Slider.Max, 0, Slider.MaxSize));
             Fill.Size = UDim2.new(0, math.max(4, X), 1, 0);
@@ -5491,6 +5571,7 @@ end;
         end;
         SliderHoverAnim = Library:CreateAnimation(12, 0, UpdateSliderVisual);
         SliderValueAnim = Library:CreateAnimation(20, Slider.Value, UpdateSliderVisual);
+        SliderValueHoverAnim = Library:CreateAnimation(12, 0, UpdateSliderVisual);
         SliderHit.MouseEnter:Connect(function()
             IsSliderHovered = true;
             SliderHoverAnim.Target = 1;
@@ -5498,6 +5579,14 @@ end;
         SliderHit.MouseLeave:Connect(function()
             IsSliderHovered = false;
             SliderHoverAnim.Target = (IsSliderHovered or IsSliderDragging) and 1 or 0;
+        end);
+        DisplayLabel.MouseEnter:Connect(function()
+            IsValueHovered = true;
+            SliderValueHoverAnim.Target = 1;
+        end);
+        DisplayLabel.MouseLeave:Connect(function()
+            IsValueHovered = false;
+            SliderValueHoverAnim.Target = 0;
         end);
         if type(Info.Tooltip) == 'string' then
             Library:AddToolTip(Info.Tooltip, SliderOuter)
@@ -5510,21 +5599,21 @@ end;
         function Slider:Display()
             local Unit = Info.Unit or Info.Suffix or '';
             local ValueText = tostring(Slider.Value) .. tostring(Unit);
-            local DisplayText;
+            local DisplayValue;
             if type(Info.FormatDisplayValue) == 'function' then
                 local Ok, Formatted = pcall(Info.FormatDisplayValue, Slider, Slider.Value);
                 if Ok and Formatted ~= nil then
-                    DisplayText = tostring(Formatted);
+                    DisplayValue = tostring(Formatted);
                 end;
             end;
-            if DisplayText == nil then
-                if Info.Compact and Info.Text then
-                    DisplayText = tostring(Info.Text) .. ': ' .. ValueText;
+            if DisplayValue == nil then
+                if Info.Compact and Slider.Text then
+                    DisplayValue = tostring(Slider.Text) .. ': ' .. ValueText;
                 else
-                    DisplayText = ValueText;
+                    DisplayValue = ValueText;
                 end;
             end;
-            DisplayLabel.Text = DisplayText;
+            DisplayLabel.Text = DisplayValue;
 
             if SliderValueAnim then
                 SliderValueAnim.Target = Slider.Value;
@@ -5551,16 +5640,161 @@ end;
                 return;
             end;
 
-            Num = math.clamp(Num, Slider.Min, Slider.Max);
-
+            Num = Round(math.clamp(Num, Slider.Min, Slider.Max));
             Slider.Value = Num;
             Slider:Display();
 
             Library:SafeCallback(Slider.Callback, Slider.Value);
             Library:SafeCallback(Slider.Changed, Slider.Value);
         end;
+        local function UpdateEditBoxLayout()
+            local Buf = CurrentEditBuffer ~= '' and CurrentEditBuffer or '0';
+            local BufW = Library:GetTextBounds(Buf, Library.Font, Library.FontSize);
+            local BaseW = DisplayLabel.Size.X.Offset > 0 and DisplayLabel.Size.X.Offset or 64;
+            local EditW = math.max(BaseW + 16, BufW + 20);
+            EditBox.Size = UDim2.fromOffset(EditW, 17);
+            EditBox.Position = UDim2.new(1, -EditW, 0, 0);
+        end;
+        local function FinishEdit(Commit)
+            if not IsEditing then
+                return;
+            end;
+            local Buffer = CurrentEditBuffer;
+            IsEditing = false;
+            EditBox.Visible = false;
+            DisplayLabel.Visible = true;
+            if Commit then
+                local Num = tonumber(Buffer);
+                if Num and Num == Num and Num ~= math.huge and Num ~= -math.huge then
+                    if not Slider.IsFloat then
+                        Num = math.floor(Num);
+                    end;
+                    Slider:SetValue(Num);
+                    Library:AttemptSave();
+                end;
+            end;
+            UpdateSliderVisual();
+        end;
+        function Slider:StartEdit()
+            if IsEditing then
+                return;
+            end;
+            IsEditing = true;
+            CurrentEditBuffer = tostring(Slider.Value);
+            EditBox.Text = CurrentEditBuffer;
+            EditBox.Visible = true;
+            DisplayLabel.Visible = false;
+            UpdateEditBoxLayout();
+            UpdateSliderVisual();
+            pcall(function()
+                EditBox:CaptureFocus(true, true);
+            end);
+        end;
+        function Slider:FinishEdit(Commit)
+            FinishEdit(Commit);
+        end;
+        function Slider:IsEditing()
+            return IsEditing;
+        end;
+        local SanitizingEdit = false;
+        EditBox:GetPropertyChangedSignal('Text'):Connect(function()
+            if not IsEditing or SanitizingEdit then
+                return;
+            end;
+            local Raw = EditBox.Text;
+            local Clean = Raw:gsub('[^0-9%.%-]', '');
+            if #Clean > 32 then
+                Clean = Clean:sub(1, 32);
+            end;
+            if Clean ~= Raw then
+                SanitizingEdit = true;
+                EditBox.Text = Clean;
+                SanitizingEdit = false;
+            end;
+            CurrentEditBuffer = Clean;
+            UpdateEditBoxLayout();
+        end);
+        EditBox.FocusLost:Connect(function(EnterPressed)
+            if not IsEditing then
+                return;
+            end;
+            CurrentEditBuffer = EditBox.Text;
+            FinishEdit(true);
+        end);
+        local LastValueClick = 0;
+        DisplayLabel.InputBegan:Connect(function(Input)
+            if Input.UserInputType ~= Enum.UserInputType.MouseButton1 then
+                return;
+            end;
+            if Library.ActiveBindOverlay or Library.ActiveKeybind or Library.ListeningBind then
+                return;
+            end;
+            local Now = os.clock();
+            if LastValueClick > 0 and Now - LastValueClick <= 0.35 then
+                LastValueClick = 0;
+                Slider:StartEdit();
+            else
+                LastValueClick = Now;
+            end;
+        end);
+        InputService.InputBegan:Connect(function(Input)
+            if IsEditing and (Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch) then
+                local Pos = Input.Position;
+                local AbsPos = EditBox.AbsolutePosition;
+                local AbsSize = EditBox.AbsoluteSize;
+                local Inside = false;
+                if Pos and AbsPos and AbsSize then
+                    Inside = Pos.X >= AbsPos.X and Pos.X <= AbsPos.X + AbsSize.X
+                        and Pos.Y >= AbsPos.Y and Pos.Y <= AbsPos.Y + AbsSize.Y;
+                end;
+                if not Inside then
+                    CurrentEditBuffer = EditBox.Text;
+                    FinishEdit(true);
+                    pcall(function()
+                        EditBox:ReleaseFocus();
+                    end);
+                end;
+                return;
+            end;
+            if Input.UserInputType ~= Enum.UserInputType.Keyboard then
+                return;
+            end;
+            local KeyName = Input.KeyCode and tostring(Input.KeyCode.Name or '') or '';
+            local Key = KeyName:lower();
+            if IsEditing then
+                if Key == 'return' or Key == 'enter' or Key == 'keypadenter' then
+                    CurrentEditBuffer = EditBox.Text;
+                    FinishEdit(true);
+                    pcall(function()
+                        EditBox:ReleaseFocus();
+                    end);
+                elseif Key == 'escape' then
+                    FinishEdit(false);
+                    pcall(function()
+                        EditBox:ReleaseFocus();
+                    end);
+                end;
+                return;
+            end;
+            if not IsSliderHovered then
+                return;
+            end;
+            if Library.ActiveBindOverlay or Library.ActiveKeybind or Library.ListeningBind then
+                return;
+            end;
+            if not Library:IsAncestorVisible(SliderOuter) then
+                return;
+            end;
+            if Key ~= 'left' and Key ~= 'right' then
+                return;
+            end;
+            local Step = Slider.IsFloat and ((Slider.Max - Slider.Min) * 0.01) or 1;
+            local NewValue = Slider.Value + (Key == 'left' and -Step or Step);
+            Slider:SetValue(NewValue);
+            Library:AttemptSave();
+        end);
         SliderHit.InputBegan:Connect(function(Input)
-            if (Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch) and not Library:MouseIsOverOpenedFrame(SliderOuter) then
+            if (Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch) and not IsEditing and not Library:MouseIsOverOpenedFrame(SliderOuter) then
                 IsSliderDragging = true;
                 SliderHoverAnim.Target = 1;
                 UpdateSliderVisual();
@@ -5613,6 +5847,8 @@ end;
         Slider.SliderHit = SliderHit;
         Slider.Fill = Fill;
         Slider.DisplayLabel = DisplayLabel;
+        Slider.EditBox = EditBox;
+        Slider.TextLabel = SliderLabel;
         Options[Idx] = Slider;
 
         return Slider;
@@ -5652,7 +5888,7 @@ end;
             local DropdownLabel = Library:CreateLabel({
                 Size = UDim2.new(1, 0, 0, 17);
                 TextSize = Library.FontSize;
-                Text = Info.Text;
+                Text = ParseLabel(Info.Text);
                 TextXAlignment = Enum.TextXAlignment.Left;
                 ZIndex = 5;
                 Parent = Container;
@@ -6239,6 +6475,238 @@ end;
 
         return Depbox;
     end;
+
+    -- =====================================================================
+    -- velocity.cat / xui style API names.
+    -- These are the primary widget names; Add* methods above stay as aliases
+    -- so older scripts and saved configs keep working.
+    -- =====================================================================
+    local AddonFuncs = BaseAddons.__index;
+
+    local function CopyInfo(Info)
+        local Out = {};
+        if type(Info) == 'table' then
+            for Key, Value in next, Info do
+                Out[Key] = Value;
+            end;
+        end;
+        return Out;
+    end;
+
+    local function NormalizeVelocityArgs(Idx, Info)
+        if type(Idx) == 'table' and Info == nil then
+            Info = CopyInfo(Idx);
+            Idx = Info.Id or Info.Text or Info.Label or tostring(Info);
+        else
+            Info = CopyInfo(Info);
+        end;
+        return Idx, Info;
+    end;
+
+    function Funcs:checkbox(Idx, Info)
+        Idx, Info = NormalizeVelocityArgs(Idx, Info);
+        local Toggle = Funcs.AddToggle(self, Idx, Info);
+        Toggle.WidgetType = 'checkbox';
+        Toggle.Label = Toggle.Text;
+        return Toggle;
+    end;
+
+    function Funcs:slider_float(Idx, Info)
+        Idx, Info = NormalizeVelocityArgs(Idx, Info);
+        if Info.Text == nil then
+            Info.Text = Info.Label or tostring(Idx);
+        end;
+        if Info.Rounding == nil then
+            Info.Rounding = 2;
+        end;
+        Info.IsFloat = true;
+        local Slider = Funcs.AddSlider(self, Idx, Info);
+        Slider.WidgetType = 'slider_float';
+        return Slider;
+    end;
+
+    function Funcs:slider_int(Idx, Info)
+        Idx, Info = NormalizeVelocityArgs(Idx, Info);
+        if Info.Text == nil then
+            Info.Text = Info.Label or tostring(Idx);
+        end;
+        Info.Rounding = 0;
+        Info.IsFloat = false;
+        if type(Info.Default) == 'number' then
+            Info.Default = math.floor(Info.Default);
+        end;
+        local Slider = Funcs.AddSlider(self, Idx, Info);
+        Slider.WidgetType = 'slider_int';
+        return Slider;
+    end;
+
+    function Funcs:slider(Idx, Info)
+        Idx, Info = NormalizeVelocityArgs(Idx, Info);
+        if Info.Rounding == nil then
+            Info.Rounding = 0;
+        end;
+        if Info.IsFloat == nil then
+            Info.IsFloat = (tonumber(Info.Rounding) or 0) > 0;
+        end;
+        local Slider = Funcs.AddSlider(self, Idx, Info);
+        Slider.WidgetType = Slider.IsFloat and 'slider_float' or 'slider_int';
+        return Slider;
+    end;
+
+    local function NormalizeComboInfo(Info)
+        if Info.Values == nil and Info.Items ~= nil then
+            Info.Values = Info.Items;
+        end;
+        if Info.Text == nil and Info.Label ~= nil then
+            Info.Text = Info.Label;
+        end;
+        if Info.Default == nil then
+            if Info.Current ~= nil then
+                Info.Default = Info.Current;
+            elseif Info.Index ~= nil then
+                Info.Default = Info.Index;
+            elseif Info.Selected ~= nil then
+                Info.Default = Info.Selected;
+            end;
+        end;
+        return Info;
+    end;
+
+    function Funcs:combo(Idx, Info)
+        Idx, Info = NormalizeVelocityArgs(Idx, Info);
+        Info = NormalizeComboInfo(Info);
+        Info.Multi = false;
+        if Info.Default == nil then
+            Info.AllowNull = true;
+        end;
+        local Dropdown = Funcs.AddDropdown(self, Idx, Info);
+        Dropdown.WidgetType = 'combo';
+        return Dropdown;
+    end;
+
+    function Funcs:multicombo(Idx, Info)
+        Idx, Info = NormalizeVelocityArgs(Idx, Info);
+        Info = NormalizeComboInfo(Info);
+        Info.Multi = true;
+        if Info.Default == nil then
+            Info.AllowNull = true;
+        end;
+        local Dropdown = Funcs.AddDropdown(self, Idx, Info);
+        Dropdown.WidgetType = 'multicombo';
+        return Dropdown;
+    end;
+
+    Funcs.dropdown = Funcs.AddDropdown;
+
+    function Funcs:keybind(Idx, Info)
+        Idx, Info = NormalizeVelocityArgs(Idx, Info);
+        if Info.Default == nil then
+            Info.Default = Info.Key or Info.DefaultKey or 'None';
+        end;
+        local Result = AddonFuncs.AddKeyPicker(self, Idx, Info);
+        if Options[Idx] then
+            Options[Idx].WidgetType = 'keybind';
+        end;
+        return Result;
+    end;
+
+    local function ResolveColorPickerHost(Host, Idx, Info)
+        if Host.TextLabel ~= nil then
+            return Host;
+        end;
+        if Host.Container == nil then
+            error('color_picker: expected a card or label host', 2);
+        end;
+        -- Standalone velocity-style color_picker on a card: create a label row first.
+        return Funcs.text(Host, Info.Text or Info.Label or tostring(Idx));
+    end;
+
+    function Funcs:color_picker(Idx, Info)
+        Idx, Info = NormalizeVelocityArgs(Idx, Info);
+        if Info.Default == nil and Info.Color ~= nil then
+            Info.Default = Info.Color;
+        end;
+        if Info.Default == nil then
+            Info.Default = Color3.fromRGB(255, 255, 255);
+        end;
+        if Info.Transparency == nil and (Info.ShowAlpha or Info.alpha or Info.Alpha) then
+            Info.Transparency = 0;
+        end;
+        local Host = ResolveColorPickerHost(self, Idx, Info);
+        local Result = AddonFuncs.AddColorPicker(Host, Idx, Info);
+        if Options[Idx] then
+            Options[Idx].WidgetType = 'color_picker';
+        end;
+        return Result;
+    end;
+
+    function Funcs:color_picker_alpha(Idx, Info)
+        Idx, Info = NormalizeVelocityArgs(Idx, Info);
+        if Info.Default == nil and Info.Color ~= nil then
+            Info.Default = Info.Color;
+        end;
+        if Info.Default == nil then
+            Info.Default = Color3.fromRGB(255, 255, 255);
+        end;
+        if Info.Transparency == nil then
+            Info.Transparency = 0;
+        end;
+        local Host = ResolveColorPickerHost(self, Idx, Info);
+        local Result = AddonFuncs.AddColorPickerAlpha(Host, Idx, Info);
+        if Options[Idx] then
+            Options[Idx].WidgetType = 'color_picker';
+        end;
+        return Result;
+    end;
+
+    function Funcs:text_input(Idx, Info)
+        Idx, Info = NormalizeVelocityArgs(Idx, Info);
+        if Info.Text == nil then
+            Info.Text = Info.Label or Info.Placeholder or Info.Hint or tostring(Idx);
+        end;
+        if Info.Placeholder == nil then
+            Info.Placeholder = Info.Hint or '';
+        end;
+        if Info.MaxLength == nil then
+            Info.MaxLength = Info.MaxLen or Info.max_len;
+        end;
+        local Textbox = Funcs.AddInput(self, Idx, Info);
+        Textbox.WidgetType = 'text_input';
+        return Textbox;
+    end;
+
+    function Funcs:button(...)
+        local Button = Funcs.AddButton(self, ...);
+        if type(Button) == 'table' then
+            Button.WidgetType = 'button';
+        end;
+        return Button;
+    end;
+
+    function Funcs:text(Label, ColorOrWrap)
+        local Wrap = type(ColorOrWrap) == 'boolean' and ColorOrWrap or false;
+        local LabelObj = Funcs.AddLabel(self, Label, Wrap);
+        if ColorOrWrap ~= nil and type(ColorOrWrap) ~= 'boolean' and LabelObj.TextLabel then
+            Library:RemoveFromRegistry(LabelObj.TextLabel);
+            LabelObj.TextLabel.TextColor3 = ColorOrWrap;
+            LabelObj.TextColor = ColorOrWrap;
+        end;
+        LabelObj.WidgetType = 'text';
+        return LabelObj;
+    end;
+
+    Funcs.label = Funcs.text;
+    Funcs.separator = Funcs.AddDivider;
+    Funcs.divider = Funcs.AddDivider;
+    Funcs.popup = Funcs.AddPopup;
+    Funcs.row = Funcs.AddRow;
+    Funcs.dependency = Funcs.AddDependencyBox;
+    Funcs.blank = Funcs.AddBlank;
+
+    -- Addon hosts (labels / toggles) use the same velocity-style aliases.
+    AddonFuncs.color_picker = Funcs.color_picker;
+    AddonFuncs.color_picker_alpha = Funcs.color_picker_alpha;
+    AddonFuncs.keybind = Funcs.keybind;
 
     BaseCard.__index = Funcs;
     BaseCard.__namecall = function(Table, Key, ...)
@@ -6935,7 +7403,7 @@ do
         HeaderPill.Size = UDim2.fromOffset(HeaderTW + 16, 20);
         HeaderPill.BackgroundColor3 = Main;
         HeaderPill.BackgroundTransparency = 1 - (82 / 255) * MasterAlpha;
-        HeaderLabel.Position = UDim2.fromOffset(32, -1);
+        HeaderLabel.Position = UDim2.fromOffset(30, -3);
         HeaderLabel.Size = UDim2.fromOffset(HeaderTW, 24);
         HeaderLabel.TextColor3 = Accent;
         HeaderLabel.TextTransparency = 1 - MasterAlpha;
@@ -8340,6 +8808,13 @@ end
         function Tab:AddRightTabCard(Name)
             return GetDefaultSection():AddRightTabCard(Name);
         end;
+        Tab.section = Tab.AddSection;
+        Tab.card = Tab.AddCard;
+        Tab.left_card = Tab.AddLeftCard;
+        Tab.right_card = Tab.AddRightCard;
+        Tab.tab_card = Tab.AddTabCard;
+        Tab.left_tab_card = Tab.AddLeftTabCard;
+        Tab.right_tab_card = Tab.AddRightTabCard;
 
         function Tab:AddPanel()
             if Tab.Panel then
@@ -8744,6 +9219,7 @@ end
 
                 return Tab;
             end;
+            TabCard.tab = TabCard.AddTab;
 
             self.ParentTab.TabCards[Info.Name or ''] = TabCard;
             self.HasContent = true;
@@ -8758,6 +9234,12 @@ end
         function SectionFuncs.AddRightTabCard(self, Name)
             return self:AddTabCard({ Name = Name, Side = 2; });
         end;
+        SectionFuncs.card = SectionFuncs.AddCard;
+        SectionFuncs.left_card = SectionFuncs.AddLeftCard;
+        SectionFuncs.right_card = SectionFuncs.AddRightCard;
+        SectionFuncs.tab_card = SectionFuncs.AddTabCard;
+        SectionFuncs.left_tab_card = SectionFuncs.AddLeftTabCard;
+        SectionFuncs.right_tab_card = SectionFuncs.AddRightTabCard;
         TabButton.InputBegan:Connect(function(Input)
             if (Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch) and not Library:MouseIsOverOpenedFrame(TabButton) then
                 Tab:ShowTab();
@@ -8769,6 +9251,8 @@ end
         Window.Tabs[Name] = Tab;
         return Tab;
     end;
+    Window.tab = Window.AddTab;
+    Window.add_tab = Window.AddTab;
 
     function Window:SetOpen(Open)
         if Open then
