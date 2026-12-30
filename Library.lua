@@ -41,7 +41,7 @@ local Library = {
 
     Font = Enum.Font.SourceSans,
     FontBold = Enum.Font.SourceSansBold,
-    FontMedium = Enum.Font.SourceSansMedium,
+    FontMedium = Enum.Font.SourceSansSemibold,
     FontFace = nil,
     FontFaceBold = nil,
     UseInterFont = false,
