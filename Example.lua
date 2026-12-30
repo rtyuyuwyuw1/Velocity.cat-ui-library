@@ -173,7 +173,7 @@ for _, Group in ipairs(WeaponGroups) do
 end
 
 local PlayerEnemySub = Tabs.Player:section("enemy")
-local PlayerTeamSub = Tabs.Player:section("team")
+local PlayerTeamSub = Tabs.Player:section("allies")
 local PlayerLocalSub = Tabs.Player:section("local")
 
 local function BuildPlayerOverlaySection(SectionObj)
