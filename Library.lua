@@ -39,9 +39,9 @@ local Library = {
 
     Black = Color3.new(0, 0, 0);
 
-    Font = Enum.Font.Gotham,
-    FontBold = Enum.Font.GothamBold,
-    FontMedium = Enum.Font.GothamMedium,
+    Font = Enum.Font.SourceSans,
+    FontBold = Enum.Font.SourceSansBold,
+    FontMedium = Enum.Font.SourceSansMedium,
     FontFace = nil,
     FontFaceBold = nil,
     UseInterFont = false,
