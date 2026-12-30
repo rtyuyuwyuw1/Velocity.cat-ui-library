@@ -112,7 +112,13 @@ local Library = {
         HighlightText = {};
         HighlightColor = nil;
     };
+
     KeybindTransparency = 0;
+
+    SectionPillDragging = false;
+    SectionPillLastWinX = 0;
+    SectionPillOffset = 0;
+    SectionPillOffsetTarget = 0;
 
     WatermarkOptions = {
         Enabled = true;
@@ -1949,6 +1955,12 @@ function Library:MakeDraggable(Instance, Cutoff, IsWindow)
             local Wireframe = nil
             local ChangedConn, EndedConn
 
+            if IsWindow then
+                Library.SectionPillDragging = true;
+                Library.SectionPillLastWinX = Instance.AbsolutePosition.X;
+                Library.SectionPillOffset = 0;
+            end;
+
             ChangedConn = InputService.InputChanged:Connect(function(Change)
                 if Change.UserInputType == Enum.UserInputType.MouseMovement or Change == Input then
                     local Delta = Change.Position - DragStart
@@ -1986,6 +1998,15 @@ function Library:MakeDraggable(Instance, Cutoff, IsWindow)
                             StartPos.X.Scale, StartPos.X.Offset + Delta.X,
                             StartPos.Y.Scale, StartPos.Y.Offset + Delta.Y
                         )
+                        if IsWindow and Library.SectionPillDragging then
+                            local WinX = Instance.AbsolutePosition.X;
+                            local DeltaX = WinX - (Library.SectionPillLastWinX or WinX);
+                            Library.SectionPillLastWinX = WinX;
+                            Library.SectionPillOffset = -DeltaX * 0.35;
+                            if Library.SectionPillRedraw then
+                                Library.SectionPillRedraw();
+                            end;
+                        end;
                     end
                 end
             end)
@@ -1993,9 +2014,27 @@ function Library:MakeDraggable(Instance, Cutoff, IsWindow)
             EndedConn = InputService.InputEnded:Connect(function(EndInput)
                 if EndInput == Input or EndInput.UserInputType == Enum.UserInputType.Touch then
                     Dragging = false
+
+                    if IsWindow then
+                        Library.SectionPillDragging = false;
+                        task.spawn(function()
+                        while math.abs(Library.SectionPillOffset) > 0.5 do
+                        Library.SectionPillOffset = Library.SectionPillOffset * 0.75;
+                            if Library.SectionPillRedraw then
+                                Library.SectionPillRedraw();
+                            end;
+                            task.wait(0.016);
+                            end;
+                            Library.SectionPillOffset = 0;
+                            if Library.SectionPillRedraw then
+                                Library.SectionPillRedraw();
+                            end;
+                        end);
+                    end;
+
                     ChangedConn:Disconnect()
                     EndedConn:Disconnect()
-
+                    
                     if IsWindow and Library.WireframeDrag and HasMoved and Wireframe then
                         Instance.Position = Wireframe.Position
 
@@ -3655,16 +3694,16 @@ do
             end
         end);
         DisplayFrame.InputBegan:Connect(function(Input)
-    if Input.UserInputType ~= Enum.UserInputType.MouseButton1
-        and Input.UserInputType ~= Enum.UserInputType.Touch then
-        return;
-    end;
-    if PickerFrameOuter.Visible then
-        ColorPicker:Hide();
-    else
-        ColorPicker:Show();
-    end;
-end);
+            if Input.UserInputType ~= Enum.UserInputType.MouseButton1
+                and Input.UserInputType ~= Enum.UserInputType.Touch then
+                return;
+            end;
+            if PickerFrameOuter.Visible then
+                ColorPicker:Hide();
+            else
+                ColorPicker:Show();
+            end;
+        end);
 
         Library:GiveSignal(InputService.InputBegan:Connect(function(Input, Processed)
             if Processed then return end;
@@ -4475,16 +4514,16 @@ do
         end;
 
         Blocker.InputBegan:Connect(function(Input)
-    if not Popup.IsOpen then return end;
-    if Input.UserInputType ~= Enum.UserInputType.MouseButton1
-        and Input.UserInputType ~= Enum.UserInputType.Touch then
-        return;
-    end;
+            if not Popup.IsOpen then return end;
+            if Input.UserInputType ~= Enum.UserInputType.MouseButton1
+                and Input.UserInputType ~= Enum.UserInputType.Touch then
+                return;
+            end;
 
-    if Library.ConsumedInput or Library.ActiveBindOverlay
-        or Library.ListeningBind or Library.ActiveKeybind then
-        return;
-    end;
+            if Library.ConsumedInput or Library.ActiveBindOverlay
+                or Library.ListeningBind or Library.ActiveKeybind then
+            return;
+        end;
 
     local function Inside(X, Y)
         local P, S = PopupFrame.AbsolutePosition, PopupFrame.AbsoluteSize;
@@ -8511,9 +8550,16 @@ if Config.Subtitle ~= nil and type(Config.Subtitle) ~= 'string' then Config.Subt
     local function UpdateSectionPillLayout(Value)
         local Count = ActiveSectionCount;
         if Count <= 0 then return end;
-        local Index = math.clamp(Value - 1, 0, Count - 1);
-        SectionPill.Position = UDim2.new(Index / Count, 0, 0, 0);
+        local Index = Value - 1;
+        local BarW = SectionBar.AbsoluteSize.X;
+        local OffsetFraction = (BarW > 0) and ((Library.SectionPillOffset or 0) / BarW) or 0;
+        SectionPill.Position = UDim2.new(Index / Count + OffsetFraction, 0, 0, 0);
         SectionPill.Size = UDim2.new(1 / Count, 0, 1, 0);
+    end;
+    Library.SectionPillRedraw = function()
+        if SectionPillAnim then
+            UpdateSectionPillLayout(SectionPillAnim.Value);
+        end;
     end;
     local SectionPillAnim = Library:CreateAnimation(18, 1, function(Value)
         UpdateSectionPillLayout(Value);
@@ -8524,8 +8570,11 @@ if Config.Subtitle ~= nil and type(Config.Subtitle) ~= 'string' then Config.Subt
         SectionPill.Visible = Count > 0;
         SectionPillAnim.Value = Index;
         SectionPillAnim.Target = Index;
+        Library.SectionPillOffset = 0;
+        Library.SectionPillOffsetTarget = 0;
         UpdateSectionPillLayout(Index);
     end;
+
     local function SlideSectionPill(Index, Count)
         if SectionPillPlaced and ActiveSectionCount == Count then
             SectionPillAnim.Target = Index;
@@ -9442,6 +9491,34 @@ end
     Window.Holder = Outer;
     return Window;
 end;
+
+RunService.RenderStepped:Connect(function(dt)
+    local Offset = Library.SectionPillOffset or 0;
+    local Target = Library.SectionPillOffsetTarget or 0;
+
+    if Library.SectionPillDragging then
+        local Win = Library.Windows[1];
+        if Win and Win.Frame then
+            local WinX = Win.Frame.AbsolutePosition.X;
+            local Delta = WinX - (Library.SectionPillLastWinX or WinX);
+            Library.SectionPillLastWinX = WinX;
+            Target = -Delta * 0.15;
+            Library.SectionPillOffsetTarget = Target;
+        end;
+    else
+        Target = 0;
+        Library.SectionPillOffsetTarget = 0;
+    end;
+
+    local Speed = math.min(dt * 14, 1);
+    local NewOffset = Offset + (Target - Offset) * Speed;
+    if math.abs(NewOffset - Offset) > 0.01 or math.abs(Target) > 0.01 then
+        Library.SectionPillOffset = NewOffset;
+        if Library.SectionPillRedraw then
+            Library.SectionPillRedraw();
+        end;
+    end;
+end);
 
 Library:StartIntro();
 
