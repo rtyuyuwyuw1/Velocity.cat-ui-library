@@ -347,44 +347,73 @@ end;
 
 Library.KeyPickerList = {};
 
-local function DecodeBase64(Data)
+local Base64Lookup = {};
+do
     local Alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-    local Lookup = {};
     for Idx = 1, #Alphabet do
-        Lookup[string.byte(Alphabet, Idx)] = Idx - 1;
+        Base64Lookup[string.byte(Alphabet, Idx)] = Idx - 1;
     end;
+end;
+
+local function DecodeBase64(Data)
     local Out = {};
-    local Buffer, Bits = 0, 0;
-    for Idx = 1, #Data do
-        local Byte = string.byte(Data, Idx);
-        if Byte == 61 then
+    local Length = #Data;
+    local Index = 1;
+
+    while Index <= Length do
+        local A = Base64Lookup[string.byte(Data, Index)];
+        local B = Base64Lookup[string.byte(Data, Index + 1)];
+        if A == nil or B == nil then
             break;
         end;
-        local Value = Lookup[Byte];
-        if Value then
-            Buffer = Buffer * 64 + Value;
-            Bits = Bits + 6;
-            if Bits >= 8 then
-                Bits = Bits - 8;
-                local Pow = 2 ^ Bits;
-                local ByteOut = math.floor(Buffer / Pow);
-                Out[#Out + 1] = string.char(ByteOut % 256);
-                Buffer = Buffer - ByteOut * Pow;
-            end;
+
+        local CByte = string.byte(Data, Index + 2);
+        local DByte = string.byte(Data, Index + 3);
+        local C = CByte == 61 and 0 or Base64Lookup[CByte];
+        local D = DByte == 61 and 0 or Base64Lookup[DByte];
+        if C == nil or D == nil then
+            break;
         end;
+
+        local Value = A * 262144 + B * 4096 + C * 64 + D;
+        local Byte1 = math.floor(Value / 65536) % 256;
+        local Byte2 = math.floor(Value / 256) % 256;
+        local Byte3 = Value % 256;
+
+        if CByte == 61 then
+            Out[#Out + 1] = string.char(Byte1);
+            break;
+        elseif DByte == 61 then
+            Out[#Out + 1] = string.char(Byte1, Byte2);
+            break;
+        else
+            Out[#Out + 1] = string.char(Byte1, Byte2, Byte3);
+        end;
+
+        Index = Index + 4;
     end;
+
     return table.concat(Out);
 end;
+
+Library.AssetCache = Library.AssetCache or {};
 
 function Library:LoadCustomAsset(FileName, EncodedData, Candidates)
     if type(getcustomasset) ~= 'function' then
         return nil, nil;
     end;
+
+    local Cached = Library.AssetCache[FileName];
+    if Cached then
+        return Cached.Asset, Cached.Name;
+    end;
+
     local function Resolve(Name)
         local Ok, Result = pcall(getcustomasset, Name);
         if Ok and type(Result) == 'string' and Result ~= '' then
             return Result, Name;
         end;
+
         local OkWs, ResultWs = pcall(getcustomasset, 'workspace/' .. Name);
         if OkWs and type(ResultWs) == 'string' and ResultWs ~= '' then
             return ResultWs, Name;
@@ -392,25 +421,51 @@ function Library:LoadCustomAsset(FileName, EncodedData, Candidates)
         return nil, nil;
     end;
 
+    local function Cache(Result, Name)
+        if Result then
+            Library.AssetCache[FileName] = {
+                Asset = Result;
+                Name = Name;
+            };
+            Library.AssetCache[Name] = Library.AssetCache[Name] or {
+                Asset = Result;
+                Name = Name;
+            };
+        end;
+        return Result, Name;
+    end;
+
     local Existing, ExistingName = Resolve(FileName);
     if Existing then
-        return Existing, ExistingName;
+        return Cache(Existing, ExistingName);
     end;
+
     if EncodedData and type(writefile) == 'function' then
-        local OkWrite = pcall(writefile, FileName, DecodeBase64(EncodedData));
-        if OkWrite then
-            local Written, WrittenName = Resolve(FileName);
-            if Written then
-                return Written, WrittenName;
+        local ShouldWrite = true;
+        if type(isfile) == 'function' then
+            local OkFile, Exists = pcall(isfile, FileName);
+            ShouldWrite = not (OkFile and Exists);
+        end;
+
+        if ShouldWrite then
+            local Decoded = DecodeBase64(EncodedData);
+            local OkWrite = pcall(writefile, FileName, Decoded);
+            if OkWrite then
+                local Written, WrittenName = Resolve(FileName);
+                if Written then
+                    return Cache(Written, WrittenName);
+                end;
             end;
         end;
     end;
+
     for _, Name in ipairs(Candidates or {}) do
         local Found, FoundName = Resolve(Name);
         if Found then
-            return Found, FoundName;
+            return Cache(Found, FoundName);
         end;
     end;
+
     return nil, nil;
 end;
 
@@ -500,9 +555,11 @@ function Library:ApplyFontFace(Instance, Style)
     if not Face then
         return;
     end;
-    pcall(function()
-        Instance.FontFace = Face;
-    end);
+    if Instance.FontFace ~= Face then
+        pcall(function()
+            Instance.FontFace = Face;
+        end);
+    end;
 end;
 
 function Library:ApplyFontStyle(Instance, Style)
@@ -510,7 +567,9 @@ function Library:ApplyFontStyle(Instance, Style)
         return;
     end;
     Style = Style or 'Regular';
-    Instance:SetAttribute('LibraryFontStyle', Style);
+    if Instance:GetAttribute('LibraryFontStyle') ~= Style then
+        Instance:SetAttribute('LibraryFontStyle', Style);
+    end;
     Library:ApplyFontFace(Instance, Style);
 end;
 
@@ -691,6 +750,13 @@ function Library:SyncLogoVisuals()
 end;
 
 function Library:ResolveLogo()
+    local ResolveKey = tostring(Library.CustomLogoURL or '') .. '\\0' ..
+        tostring(Library.CustomLogoFile or '');
+    if Library._LogoResolvedKey == ResolveKey then
+        Library:SyncLogoVisuals();
+        return Library.LogoAsset;
+    end;
+
     local Resolved = false;
     if Library.CustomLogoURL and type(writefile) == 'function' and type(getcustomasset) == 'function' then
         local Ok, Asset = pcall(function()
@@ -745,7 +811,9 @@ function Library:ResolveLogo()
         Library.LogoCropOffset = Vector2.new(0, 0);
         Library.LogoCropSize = Vector2.new(0, 0);
     end;
+    Library._LogoResolvedKey = ResolveKey;
     Library:SyncLogoVisuals();
+    return Library.LogoAsset;
 end;
 
 Library:ResolveLogo();
@@ -867,9 +935,6 @@ function Library:StepAnimations(Delta)
     end;
 end;
 
--- Content height of a card / popup container. Widgets append an internal
--- Blank row as spacing before the next widget; a trailing Blank must not
--- inflate the container, or cards/popups get an extra bottom gap.
 function Library:GetCardContentHeight(Container)
     if not Container then
         return 0;
@@ -1773,7 +1838,8 @@ function Library:Create(Class, Properties)
         _Instance[Property] = Value;
     end;
 
-    if _Instance:IsA("TextLabel") or _Instance:IsA("TextBox") or _Instance:IsA("TextButton") then
+    local InstanceClass = _Instance.ClassName;
+    if InstanceClass == "TextLabel" or InstanceClass == "TextBox" or InstanceClass == "TextButton" then
         if Properties.TextSize then
             _Instance:SetAttribute("FontSizeOffset", Properties.TextSize - Library.FontSize)
         else
