@@ -1005,7 +1005,10 @@ end
 function SaveManager:BuildConfigSection(tab)
 	assert(self.Library, 'Must set SaveManager.Library')
 	local Container
-	if type(tab.AddSection) == 'function' then
+	if (#(tab.Sections or {}) == 0) and tab.AddPanel then
+		local Panel = tab:AddPanel()
+		Container = Panel.Container
+	elseif type(tab.AddSection) == 'function' then
 		local Sec = tab:AddSection('general')
 		if Sec then
 			Sec.HasContent = true
