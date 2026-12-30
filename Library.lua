@@ -2001,7 +2001,7 @@ function Library:MakeDraggable(Instance, Cutoff, IsWindow)
                             local WinX = Instance.AbsolutePosition.X;
                             local DeltaX = WinX - (Library.SectionPillLastWinX or WinX);
                             Library.SectionPillLastWinX = WinX;
-                            Library.SectionPillOffset = -DeltaX * 0.35;
+                            Library.SectionPillOffset = -DeltaX * 0.5;
                             if Library.SectionPillRedraw then
                                 Library.SectionPillRedraw();
                             end;
