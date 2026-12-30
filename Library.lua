@@ -109,8 +109,8 @@ local Library = {
         PositionX = 10;
         PositionY = 10;
         Transparency = 0;
-        HighlightText = {}; -- string or array of strings to highlight in notifications
-        HighlightColor = nil; -- defaults to the current AccentColor
+        HighlightText = {};
+        HighlightColor = nil;
     };
     KeybindTransparency = 0;
 
@@ -161,7 +161,7 @@ Library.GetCalculatePosition = function(planePos, planeNormal, rayOrigin, rayDir
     return rayOrigin + (a * rayDirection);
 end;
 
-function Library:CreateBlurModule(Frame, Signal)
+function Library:CreateBlurModule(Frame, Signal, IsActive)
     if not Library.EnabledBlur then
         return nil;
     end;
@@ -174,6 +174,8 @@ function Library:CreateBlurModule(Frame, Signal)
     local Module = {
         Frame = Frame;
         Signal = Signal;
+        IsActive = IsActive;
+        Active = false;
         Part = nil;
         BlockMesh = nil;
         DoF = nil;
@@ -230,27 +232,38 @@ function Library:CreateBlurModule(Frame, Signal)
             return;
         end;
 
+        local Active = Library.Toggled;
+        if Module.IsActive then
+            local Ok, Result = pcall(Module.IsActive);
+            Active = Ok and Result == true;
+        end;
+        Module.Active = Active;
+
+        if not Active then
+            if Module.DoF then
+                Module.DoF.Enabled = false;
+                Module.DoF.NearIntensity = 0;
+                Module.DoF.FarIntensity = 0;
+            end;
+            if Module.Part then
+                Module.Part.Transparency = 1;
+                Module.Part.Size = Vector3.new(1, 1, 1) * 0.01;
+                Module.Part.Parent = nil;
+            end;
+            return;
+        end;
+
         EnsureInstances();
 
-        local Active = Library.Toggled;
-
-        if Active then
-            Module.DoF.Enabled = true;
-            Module.DoF.NearIntensity = 1;
-            Module.DoF.FarIntensity = 0;
-            Module.DoF.FocusDistance = 0;
-            Module.DoF.InFocusRadius = 1000;
-            Module.Part.Transparency = 0.97;
-            Module.Part.Size = Vector3.new(1, 1, 1) * 0.01;
-            if Module.Part.Parent ~= Camera then
-                Module.Part.Parent = Camera;
-            end;
-        else
-            Module.DoF.NearIntensity = 0;
-            Module.Part.Transparency = 1;
-            Module.Part.Size = Vector3.zero;
-            Module.Part.Parent = nil;
-            return;
+        Module.DoF.Enabled = true;
+        Module.DoF.NearIntensity = 1;
+        Module.DoF.FarIntensity = 0;
+        Module.DoF.FocusDistance = 0;
+        Module.DoF.InFocusRadius = 1000;
+        Module.Part.Transparency = 0.97;
+        Module.Part.Size = Vector3.new(1, 1, 1) * 0.01;
+        if Module.Part.Parent ~= Camera then
+            Module.Part.Parent = Camera;
         end;
 
         if not Frame or not Frame.Parent then return end;
@@ -308,7 +321,7 @@ function Library:CreateBlurModule(Frame, Signal)
         end;
         table.clear(Module.Connections);
         if Module.Thread then
-            task.cancel(Module.Thread);
+            pcall(function() task.cancel(Module.Thread) end);
         end;
         if Module.Part then pcall(function() Module.Part:Destroy() end) end;
         if Module.DoF then pcall(function() Module.DoF:Destroy() end) end;
@@ -854,6 +867,29 @@ function Library:StepAnimations(Delta)
     end;
 end;
 
+-- Content height of a card / popup container. Widgets append an internal
+-- Blank row as spacing before the next widget; a trailing Blank must not
+-- inflate the container, or cards/popups get an extra bottom gap.
+function Library:GetCardContentHeight(Container)
+    if not Container then
+        return 0;
+    end;
+    local Children = Container:GetChildren();
+    local Total = 0;
+    local PendingBlank = 0;
+    for _, Child in ipairs(Children) do
+        if Child:IsA('GuiObject') and Child.Visible ~= false then
+            if Child.Name == 'Blank' then
+                PendingBlank = PendingBlank + Child.Size.Y.Offset;
+            else
+                Total = Total + PendingBlank + Child.Size.Y.Offset;
+                PendingBlank = 0;
+            end;
+        end;
+    end;
+    return Total;
+end;
+
 local function SmoothStep(Edge0, Edge1, X)
     local T = math.clamp((X - Edge0) / (Edge1 - Edge0), 0, 1);
     return T * T * (3 - 2 * T);
@@ -999,7 +1035,6 @@ local function BindModeName(Mode)
 end;
 Library.BindModeName = BindModeName;
 
--- Matches velocity.cat's xui::parse_label: visible text before "##", full label as ID.
 local function ParseLabel(Label)
     Label = tostring(Label or '');
     local Pos = string.find(Label, '##', 1, true);
@@ -4036,7 +4071,6 @@ end);
         return self;
     end;
 
-    -- velocity.cat / xui style names (Add* names stay as compatibility aliases).
     Funcs.color_picker = Funcs.AddColorPicker;
     Funcs.color_picker_alpha = Funcs.AddColorPickerAlpha;
     Funcs.keybind = Funcs.AddKeyPicker;
@@ -4238,6 +4272,7 @@ do
             FullHeight = 0;
             IsOpen = false;
             IsPopup = true;
+            BlurModule = nil;
         };
 
         local function RaisePopupZ(Inst)
@@ -4256,6 +4291,28 @@ do
         end;
 
         local OpenAnim;
+        local PopupBlurModule = nil;
+        local function DestroyPopupBlur()
+            if PopupBlurModule then
+                local Module = PopupBlurModule;
+                PopupBlurModule = nil;
+                Popup.BlurModule = nil;
+                if Module and Module.Destroy then
+                    Module.Destroy();
+                end;
+            end;
+        end;
+        local function EnsurePopupBlur()
+            if PopupBlurModule then
+                return PopupBlurModule;
+            end;
+            PopupBlurModule = Library:CreateBlurModule(PopupFrame, nil, function()
+                local Size = PopupFrame.AbsoluteSize;
+                return PopupFrame.Visible == true and Size.X > 0.5 and Size.Y > 0.5;
+            end);
+            Popup.BlurModule = PopupBlurModule;
+            return PopupBlurModule;
+        end;
         local function ApplyOpen()
             local Value = 0;
             if OpenAnim then Value = OpenAnim.Value or 0; end;
@@ -4265,6 +4322,7 @@ do
             if Value <= 0.001 and OpenAnim and OpenAnim.Target == 0 then
                 PopupFrame.Visible = false;
                 Blocker.Visible = false;
+                DestroyPopupBlur();
             end;
         end;
 
@@ -4277,12 +4335,7 @@ do
 
         function Popup:Resize()
             NormalizePopupZ();
-            local Size = 0;
-            for _, Element in next, Scroll:GetChildren() do
-                if (not Element:IsA('UIListLayout')) and Element:IsA('GuiObject') and Element.Visible then
-                    Size = Size + Element.Size.Y.Offset;
-                end;
-            end;
+            local Size = Library:GetCardContentHeight(Scroll);
             Popup.ContentHeight = Size;
             Popup.FullHeight = math.min(Size + 20, 400);
             Scroll.Size = UDim2.new(1, -20, 0, math.max(0, Popup.FullHeight - 20));
@@ -4337,9 +4390,13 @@ do
                 OpenAnim.Target = 1;
                 PopupFrame.Visible = true;
                 Blocker.Visible = true;
+                EnsurePopupBlur();
             else
                 OpenAnim.Speed = 16;
                 OpenAnim.Target = 0;
+                if OpenAnim.Value <= 0.001 then
+                    ApplyOpen();
+                end;
             end;
         end;
         function Popup:Open() SetOpen(true) end;
@@ -4465,9 +4522,9 @@ end);
                 local maxHeight = 0
                 for _, child in next, RowOuter:GetChildren() do
                     if child:IsA('Frame') then
-                        local layout = child:FindFirstChildOfClass('UIListLayout')
-                        if layout and layout.AbsoluteContentSize.Y > maxHeight then
-                            maxHeight = layout.AbsoluteContentSize.Y
+                        local ContentHeight = Library:GetCardContentHeight(child)
+                        if ContentHeight > maxHeight then
+                            maxHeight = ContentHeight
                         end
                     end
                 end
@@ -5112,7 +5169,6 @@ end);
             Bind.Active = true;
             Bind.Value = true;
         elseif Bind.Mode == 'toggle' then
-            -- Matches velocity.cat binds::register_setting: no key means the bind starts inactive.
             Bind.Active = Bind.Key ~= nil and (Toggle.Value and true or false) or false;
             Bind.Value = Bind.Active;
         elseif Bind.Key == nil then
@@ -5142,7 +5198,6 @@ end);
             local BadgeH = KH + 2;
             local BadgeX = 24 + DisplayedW + 4;
             local BadgeY = (16 - BadgeH) / 2;
-            -- velocity.cat only draws the inline key badge when a key is bound or while listening.
             local Show = (Bind.Key ~= nil or Listening) and (BadgeX + BadgeW < Width);
             Badge.Position = UDim2.fromOffset(BadgeX, BadgeY);
             Badge.Size = UDim2.fromOffset(BadgeW, BadgeH);
@@ -5471,7 +5526,6 @@ end);
         });
         Library:RemoveFromRegistry(DisplayLabel);
         Library:AddToRegistry(DisplayLabel, { TextColor3 = 'AccentColor' });
-        -- Inline value editor, opened by double-clicking the value text (velocity.cat xui slider edit box).
         local EditBox = Library:Create('TextBox', {
             BackgroundColor3 = Library.MainColor;
             BackgroundTransparency = Library.Transparency.Button;
@@ -6010,6 +6064,28 @@ end);
         });
         local ListOpenAnim;
         local DropdownItems = {};
+        local DropdownBlurModule = nil;
+        local function DestroyDropdownBlur()
+            if DropdownBlurModule then
+                local Module = DropdownBlurModule;
+                DropdownBlurModule = nil;
+                Dropdown.BlurModule = nil;
+                if Module and Module.Destroy then
+                    Module.Destroy();
+                end;
+            end;
+        end;
+        local function EnsureDropdownBlur()
+            if DropdownBlurModule then
+                return DropdownBlurModule;
+            end;
+            DropdownBlurModule = Library:CreateBlurModule(ListOuter, nil, function()
+                local Size = ListInner.AbsoluteSize;
+                return ListOuter.Visible == true and Size.X > 0.5 and Size.Y > 0.5;
+            end);
+            Dropdown.BlurModule = DropdownBlurModule;
+            return DropdownBlurModule;
+        end;
         local function UpdateListOpenAnim(Value)
             Value = Value or ListOpenAnim.Value;
             local Ease = Library:OutCubic(Value);
@@ -6018,6 +6094,7 @@ end);
             ListInner.BackgroundTransparency = 1 - (170 / 255) * Ease;
             if Value <= 0.001 and ListOpenAnim.Target == 0 then
                 ListOuter.Visible = false;
+                DestroyDropdownBlur();
             end;
         end;
         ListOpenAnim = Library:CreateAnimation(14, 0, UpdateListOpenAnim);
@@ -6292,6 +6369,7 @@ end);
             ListOpenAnim.Target = 1;
             DropdownHoverAnim.Target = 1;
             UpdateListOpenAnim();
+            EnsureDropdownBlur();
         end;
 
         function Dropdown:CloseDropdown()
@@ -6301,6 +6379,9 @@ end);
             ListOpenAnim.Speed = 16;
             ListOpenAnim.Target = 0;
             DropdownHoverAnim.Target = DropdownHovered and 1 or 0;
+            if ListOpenAnim.Value <= 0.001 then
+                UpdateListOpenAnim();
+            end;
         end;
 
         function Dropdown:OnChanged(Func)
@@ -6476,11 +6557,6 @@ end);
         return Depbox;
     end;
 
-    -- =====================================================================
-    -- velocity.cat / xui style API names.
-    -- These are the primary widget names; Add* methods above stay as aliases
-    -- so older scripts and saved configs keep working.
-    -- =====================================================================
     local AddonFuncs = BaseAddons.__index;
 
     local function CopyInfo(Info)
@@ -6617,7 +6693,6 @@ end);
         if Host.Container == nil then
             error('color_picker: expected a card or label host', 2);
         end;
-        -- Standalone velocity-style color_picker on a card: create a label row first.
         return Funcs.text(Host, Info.Text or Info.Label or tostring(Idx));
     end;
 
@@ -6703,7 +6778,6 @@ end);
     Funcs.dependency = Funcs.AddDependencyBox;
     Funcs.blank = Funcs.AddBlank;
 
-    -- Addon hosts (labels / toggles) use the same velocity-style aliases.
     AddonFuncs.color_picker = Funcs.color_picker;
     AddonFuncs.color_picker_alpha = Funcs.color_picker_alpha;
     AddonFuncs.keybind = Funcs.keybind;
@@ -8949,12 +9023,7 @@ end
                 Parent = Container;
             });
             function Card:Resize()
-                local Size = 0;
-                for _, Element in next, Card.Container:GetChildren() do
-                    if (not Element:IsA('UIListLayout')) and Element.Visible then
-                        Size = Size + Element.Size.Y.Offset;
-                    end;
-                end;
+                local Size = Library:GetCardContentHeight(Container);
 
                 Container.Size = UDim2.new(1, -20, 0, Size);
 
@@ -9184,13 +9253,7 @@ end
                         return;
                     end;
 
-                    local Size = 0;
-
-                    for _, Element in next, Tab.Container:GetChildren() do
-                        if (not Element:IsA('UIListLayout')) and Element.Visible then
-                            Size = Size + Element.Size.Y.Offset;
-                        end;
-                    end;
+                    local Size = Library:GetCardContentHeight(Tab.Container);
 
                     Container.Size = UDim2.new(1, -20, 0, Size);
                     BoxOuter.Size = UDim2.new(1, 0, 0, 51 + Size + 10);
