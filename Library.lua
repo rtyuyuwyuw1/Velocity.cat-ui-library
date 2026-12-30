@@ -5200,7 +5200,7 @@ end);
         Library:AddCorner(ToggleMark, Library.Rounding.Checkbox);
         Library:AddToRegistry(ToggleMark, { BackgroundColor3 = 'AccentColor' });
         local ToggleLabel = Library:CreateLabel({
-            Position = UDim2.new(1, 8, 0, -3);
+            Position = UDim2.new(1, 8, 0, -2);
             Size = UDim2.new(0, 200, 1, 0);
             TextSize = Library.FontSize;
             Text = DisplayText;
