@@ -39,9 +39,9 @@ local Library = {
 
     Black = Color3.new(0, 0, 0);
 
-    Font = Enum.Font.SourceSans,
-    FontBold = Enum.Font.SourceSansBold,
-    FontMedium = Enum.Font.SourceSansSemibold,
+    Font = Enum.Font.Gotham,
+    FontBold = Enum.Font.GothamBold,
+    FontMedium = Enum.Font.GothamMedium,
     FontFace = nil,
     FontFaceBold = nil,
     UseInterFont = false,
@@ -5200,7 +5200,7 @@ end);
         Library:AddCorner(ToggleMark, Library.Rounding.Checkbox);
         Library:AddToRegistry(ToggleMark, { BackgroundColor3 = 'AccentColor' });
         local ToggleLabel = Library:CreateLabel({
-            Position = UDim2.new(1, 3, 0, 0);
+            Position = UDim2.new(1, 8, 0, -3);
             Size = UDim2.new(0, 200, 1, 0);
             TextSize = Library.FontSize;
             Text = DisplayText;
