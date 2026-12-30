@@ -8427,27 +8427,16 @@ if Config.Subtitle ~= nil and type(Config.Subtitle) ~= 'string' then Config.Subt
         end
         LoadPortrait();
     end)
-
-    local BarMask = Library:Create('Frame', {
-        Name = 'SectionBarMask';
-        BackgroundTransparency = 1;
+    local SectionBar = Library:Create('CanvasGroup', {
+        Name = 'SectionTabsBar';
+        BackgroundColor3 = Library.MainColor;
+        BackgroundTransparency = Library.Transparency.Card;
         BorderSizePixel = 0;
         Position = UDim2.new(0, 58, 0, 8);
         Size = UDim2.new(1, -109, 0, 35);
         ZIndex = 2;
         ClipsDescendants = true;
         Parent = Body;
-    });
-    Library:AddCorner(BarMask, Library.Rounding.Card);
-    local SectionBar = Library:Create('Frame', {
-        Name = 'SectionTabsBar';
-        BackgroundColor3 = Library.MainColor;
-        BackgroundTransparency = Library.Transparency.Card;
-        BorderSizePixel = 0;
-        Position = UDim2.new(0, 0, 0, 0);
-        Size = UDim2.new(1, 0, 1, 0);
-        ZIndex = 2;
-        Parent = BarMask;
     });
     Library:AddCorner(SectionBar, Library.Rounding.Card);
     Library:AddToRegistry(SectionBar, { BackgroundColor3 = 'MainColor' });
@@ -8558,10 +8547,10 @@ if Config.Subtitle ~= nil and type(Config.Subtitle) ~= 'string' then Config.Subt
     local ActiveSectionCount = 0;
     local SectionPillPlaced = false;
     local function UpdateSectionPillLayout(Value)
-        local Count = ActiveSectionCount;
+    local Count = ActiveSectionCount;
         if Count <= 0 then return end;
         local Index = Value - 1;
-        local BarW = SectionBar.AbsoluteSize.X;
+        local BarW = SectionBar.AbsoluteSize.X - 8;
         local OffsetFraction = (BarW > 0) and ((Library.SectionPillOffset or 0) / BarW) or 0;
         SectionPill.Position = UDim2.new(Index / Count + OffsetFraction, 0, 0, 0);
         SectionPill.Size = UDim2.new(1 / Count, 0, 1, 0);
