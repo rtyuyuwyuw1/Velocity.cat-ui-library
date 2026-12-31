@@ -9453,8 +9453,18 @@ end
         Modal = false;
         Parent = ScreenGui;
     });
+    local CursorStateBeforeUI = nil
     function Library:Toggle()
         Library.Toggled = not Library.Toggled;
+        if Library.Toggled then
+            CursorStateBeforeUI = InputService.MouseIconEnabled;
+            InputService.MouseIconEnabled = true;
+        else
+            if CursorStateBeforeUI ~= nil then
+                InputService.MouseIconEnabled = CursorStateBeforeUI;
+                CursorStateBeforeUI = nil;
+            end;
+        end;
         ModalElement.Modal = Library.Toggled;
         for _, W in next, Library.Windows do
             if W.SetOpen then
@@ -9492,6 +9502,10 @@ end
 end;
 
 RunService.RenderStepped:Connect(function(dt)
+    if Library.Toggled then
+        InputService.MouseIconEnabled = true;
+    end;
+
     local Offset = Library.SectionPillOffset or 0;
     local Target = Library.SectionPillOffsetTarget or 0;
 
