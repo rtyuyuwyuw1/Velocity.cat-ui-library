@@ -15,413 +15,161 @@ Library:SetWatermarkOptions({
 })
 
 local Window = Library:CreateWindow({
-    AutoShow = true,
-    Resizable = true,
-    UnlockMouseWhileOpen = true,
-    NotifySide = "Left",
-    Size = UDim2.fromOffset(700, 450),
-    NotifyConfig = {
-        HighlightText = { "velocity.cat" },
-    },
+	AutoShow = true,
+	Resizable = true,
+	UnlockMouseWhileOpen = true,
+	NotifySide = "Left",
+	Size = UDim2.fromOffset(700, 450),
+	NotifyConfig = {
+		HighlightText = { "velocity.cat" },
+	},
 })
 
 local BlurModule = Library:CreateBlurModule(Window.Inner)
 
 local Tabs = {
-    Ragebot = Window:tab("ragebot"),
-    Legitbot = Window:tab("legitbot"),
-    Player = Window:tab("player"),
-    World = Window:tab("world"),
-    Skins = Window:tab("skins", { Icon = "esp" }),
-    Misc = Window:tab("misc"),
-    Config = Window:tab("config"),
+	Ragebot = Window:tab("ragebot"),
+	Legitbot = Window:tab("legitbot"),
+	Player = Window:tab("player"),
+	World = Window:tab("world"),
+	Skins = Window:tab("skins", { Icon = "esp" }),
+	Misc = Window:tab("misc"),
+	Config = Window:tab("config"),
 }
 
 local WeaponGroups = {
-    { Name = "pistol", RagePrefix = "RagebotPistol", LegitPrefix = "LegitbotPistol" },
-    { Name = "smg", RagePrefix = "RagebotSMG", LegitPrefix = "LegitbotSMG" },
-    { Name = "rifle", RagePrefix = "RagebotRifle", LegitPrefix = "LegitbotRifle" },
-    { Name = "shotgun", RagePrefix = "RagebotShotgun", LegitPrefix = "LegitbotShotgun" },
-    { Name = "sniper", RagePrefix = "RagebotSniper", LegitPrefix = "LegitbotSniper" },
-    { Name = "lmg", RagePrefix = "RagebotLMG", LegitPrefix = "LegitbotLMG" },
+	{ Name = "pistol", RagePrefix = "RagebotPistol", LegitPrefix = "LegitbotPistol" },
+	{ Name = "smg", RagePrefix = "RagebotSMG", LegitPrefix = "LegitbotSMG" },
+	{ Name = "rifle", RagePrefix = "RagebotRifle", LegitPrefix = "LegitbotRifle" },
+	{ Name = "shotgun", RagePrefix = "RagebotShotgun", LegitPrefix = "LegitbotShotgun" },
+	{ Name = "sniper", RagePrefix = "RagebotSniper", LegitPrefix = "LegitbotSniper" },
+	{ Name = "lmg", RagePrefix = "RagebotLMG", LegitPrefix = "LegitbotLMG" },
 }
 
-getgenv().GlobalRage = type(getgenv().GlobalRage) == "table" and getgenv().GlobalRage or {}
-do
-    local G = getgenv().GlobalRage
-    G.Enabled = G.Enabled == true
-    G.Extrapolation = G.Extrapolation == true
-    G.MaxExtrapolate = math.clamp(tonumber(G.MaxExtrapolate) or 1, 1, 16)
-    G.AutoRevolver = G.AutoRevolver == true
-    G.QuickPeek = G.QuickPeek == true
-    G.QuickPeekBaseColor = G.QuickPeekBaseColor or Color3.fromRGB(255, 255, 255)
-    G.QuickPeekRetractingColor = G.QuickPeekRetractingColor or Color3.fromRGB(255, 255, 255)
-    G.DuckPeek = G.DuckPeek == true
+local function BuildRagebotGroupSection(SectionObj, Prefix)
+	local AimLeft = SectionObj:left_card("##ragebot_aimbot")
+	AimLeft:checkbox(Prefix .. "Enabled", { Text = "enabled", Default = false })
+	AimLeft:checkbox(Prefix .. "Silent", { Text = "silent", Default = false })
+	AimLeft:checkbox(Prefix .. "NoSpread", { Text = "no spread", Default = false })
+	AimLeft:checkbox(Prefix .. "DoubleTap", { Text = "double tap", Default = false })
+	AimLeft:checkbox(Prefix .. "ForceShotAir", { Text = "force shot in air", Default = false })
+	AimLeft:checkbox(Prefix .. "ForceShot", { Text = "force shot on ground", Default = false })
+	AimLeft:checkbox(Prefix .. "Extrapolation", { Text = "extrapolation", Default = false })
+	AimLeft:slider_int(Prefix .. "MaxExtrapolate", { Text = "max extrapolate", Default = 1, Min = 1, Max = 16, Rounding = 0, Unit = " tick(s)" })
+	AimLeft:slider_int(Prefix .. "MaxFOV", { Text = "max fov", Default = 180, Min = 1, Max = 180, Rounding = 0, Unit = "°" })
+	AimLeft:slider_int(Prefix .. "Hitchance", { Text = "hit chance", Default = 50, Min = 25, Max = 100, Rounding = 0, Unit = "%" })
+	AimLeft:slider_int(Prefix .. "MinDamage", { Text = "min damage", Default = 50, Min = 5, Max = 125, Rounding = 0 })
 
-    G.AntiAim = type(G.AntiAim) == "table" and G.AntiAim or {}
-    local aa = G.AntiAim
-    aa.Enabled = aa.Enabled == true
-    aa.Pitch = (aa.Pitch == "Down" or aa.Pitch == "Up") and aa.Pitch or "None"
-    aa.AutoYawAdjust = aa.AutoYawAdjust ~= false
-    aa.DisableStrafeAnims = aa.DisableStrafeAnims ~= false
-    aa.HideOnshot = aa.HideOnshot == true
-    aa.AvoidBackstab = aa.AvoidBackstab == true
-    aa.DirectionIndicator = aa.DirectionIndicator == true
-    aa.AAIndicatorColor = aa.AAIndicatorColor or Color3.fromRGB(255, 255, 255)
-    aa.AAIndicatorGlow = aa.AAIndicatorGlow == true
-    aa.AAIndicatorGlowStrength = math.clamp(tonumber(aa.AAIndicatorGlowStrength) or 0.5, 0.1, 1)
-    aa.YawLeft = aa.YawLeft == true
-    aa.YawRight = aa.YawRight == true
-    aa.YawBack = false
-    aa.SpinBot = false
-    aa.BackToCamera = false
+	AimLeft:checkbox(Prefix .. "HitchanceOverride", { Text = "hit chance override", Default = false })
+	local HCPopup = AimLeft:popup("##hitchance_popup", 220)
+	HCPopup:slider_int(Prefix .. "HitchanceOverrideVal", { Text = "value##hc", Default = 50, Min = 0, Max = 100, Rounding = 0, Unit = "%" })
 
-    G.Zeusbot = type(G.Zeusbot) == "table" and G.Zeusbot or {}
-    local zb = G.Zeusbot
-    zb.Enabled = zb.Enabled == true
-    zb.MaxFOV = math.clamp(tonumber(zb.MaxFOV) or 90, 1, 360)
-    zb.DropAfter = zb.DropAfter == true
+	AimLeft:checkbox(Prefix .. "MinDamageOverride", { Text = "min damage override", Default = false })
+	local MDPopup = AimLeft:popup("##mindamage_popup", 220)
+	MDPopup:slider_int(Prefix .. "MinDamageOverrideVal", { Text = "value##md", Default = 50, Min = 0, Max = 130, Rounding = 0 })
 
-    G.Knifebot = type(G.Knifebot) == "table" and G.Knifebot or {}
-    local kb = G.Knifebot
-    kb.Enabled = kb.Enabled == true
-    kb.MaxFOV = math.clamp(tonumber(kb.MaxFOV) or 90, 1, 360)
-end
+	local ExtrasLeft = SectionObj:left_card("##ragebot_extras")
+	ExtrasLeft:checkbox(Prefix .. "ForceBodyAim", { Text = "force b-aim", Default = false })
+	ExtrasLeft:checkbox(Prefix .. "DynamicPointscale", { Text = "dynamic point scale", Default = false })
+	ExtrasLeft:checkbox(Prefix .. "DebugMultipoints", { Text = "debug multipoints", Default = false })
+	ExtrasLeft:slider_int(Prefix .. "Pointscale", { Text = "point scale", Default = 50, Min = 0, Max = 100, Rounding = 0, Unit = "%" })
+	ExtrasLeft:multicombo(Prefix .. "Hitboxes", {
+		Text = "hitboxes",
+		Values = { "head", "chest", "stomach", "arms", "legs", "paws" },
+		Default = 1,
+		Multi = true,
+	})
 
-local syncingGlobals = false
+	local AARight = SectionObj:right_card("##ragebot_antiaim")
+	AARight:checkbox(Prefix .. "AntiAim", { Text = "anti aim", Default = false })
+	AARight:combo(Prefix .. "Pitch", {
+		Text = "pitch",
+		Values = { "none", "down", "up" },
+		Default = 1,
+		Multi = false,
+	})
+	AARight:checkbox(Prefix .. "CompensateRoll", { Text = "compensate roll", Default = false })
+	AARight:checkbox(Prefix .. "ForceLeft", { Text = "force left", Default = false })
+	AARight:checkbox(Prefix .. "ForceRight", { Text = "force right", Default = false })
+	AARight:checkbox(Prefix .. "HideOnshot", { Text = "hide onshot", Default = false })
+	AARight:checkbox(Prefix .. "AvoidBackstab", { Text = "avoid backstab", Default = false })
+	AARight:checkbox(Prefix .. "DirectionIndicator", { Text = "direction indicator", Default = false })
 
-local function GlobalId(baseId, group)
-    return baseId .. "_" .. group.Name
-end
+	local AAIndPopup = AARight:popup("##aa_indicator", 220)
+	AAIndPopup:text("color##aa_ind"):color_picker(Prefix .. "AAIndColor", { Default = Color3.fromRGB(255, 255, 255), Title = "color##aa_ind" })
+	AAIndPopup:checkbox(Prefix .. "AAIndGlow", { Text = "glow##aa_ind", Default = false })
+	AAIndPopup:slider_float(Prefix .. "AAIndGlowStrength", { Text = "glow strength##aa_ind", Default = 0.5, Min = 0.1, Max = 1.0, Rounding = 2 })
 
-local function SyncGlobalOptions(baseId, value)
-    if syncingGlobals then return end
-    syncingGlobals = true
+	local OtherbotsRight = SectionObj:right_card("##ragebot_otherbots")
+	OtherbotsRight:checkbox(Prefix .. "AutoRevolver", { Text = "auto revolver", Default = false })
 
-    local optionTable = getgenv().Options or Options
-    local toggleTable = getgenv().Toggles or Toggles
-    if type(optionTable) ~= "table" then
-        syncingGlobals = false
-        return
-    end
+	OtherbotsRight:checkbox(Prefix .. "Zeusbot", { Text = "zeusbot", Default = false })
+	local ZBPopup = OtherbotsRight:popup("##zb_settings", 220)
+	ZBPopup:slider_int(Prefix .. "ZBFOV", { Text = "max fov##zb", Default = 90, Min = 1, Max = 180, Rounding = 0, Unit = "°" })
+	ZBPopup:checkbox(Prefix .. "ZBDropAfter", { Text = "drop after##zb", Default = false })
 
-    for _, group in ipairs(WeaponGroups) do
-        local id = baseId .. "_" .. group.Name
-        local control = optionTable[id] or (type(toggleTable) == "table" and toggleTable[id]) or nil
-        if control then
-            if type(control.SetValue) == "function" then
-                local ok = pcall(control.SetValue, control, value)
-                if not ok and control.Value ~= nil then
-                    pcall(function() control.Value = value end)
-                    if type(control.Display) == "function" then
-                        pcall(control.Display, control)
-                    end
-                end
-            elseif control.Value ~= nil then
-                control.Value = value
-                if type(control.Display) == "function" then
-                    pcall(control.Display, control)
-                end
-            end
-        end
-    end
+	OtherbotsRight:checkbox(Prefix .. "Knifebot", { Text = "knifebot", Default = false })
+	local KBPopup = OtherbotsRight:popup("##kb_settings", 220)
+	KBPopup:slider_int(Prefix .. "KBFOV", { Text = "max fov##kb", Default = 90, Min = 1, Max = 180, Rounding = 0, Unit = "°" })
 
-    syncingGlobals = false
-end
-
-local function ApplyActiveWeaponProfile()
-    if type(getgenv()._applyActiveWeaponProfile) == "function" then
-        pcall(getgenv()._applyActiveWeaponProfile, true)
-    end
-end
-
-local function BuildRagebotGroupSection(SectionObj, Prefix, Group)
-    local G = getgenv().GlobalRage
-    local AimLeft = SectionObj:left_card("##ragebot_aimbot")
-    AimLeft:checkbox(Prefix .. "Enabled", { Text = "enabled", Default = false })
-    AimLeft:checkbox(Prefix .. "Silent", { Text = "silent", Default = false })
-    AimLeft:checkbox(Prefix .. "NoSpread", { Text = "no spread", Default = false })
-    AimLeft:checkbox(Prefix .. "DoubleTap", { Text = "double tap", Default = false })
-    AimLeft:checkbox(Prefix .. "ForceShotAir", { Text = "force shot in air", Default = false })
-    AimLeft:checkbox(Prefix .. "ForceShot", { Text = "force shot on ground", Default = false })
-    AimLeft:slider_int(Prefix .. "MaxFOV", { Text = "max fov", Default = 180, Min = 1, Max = 180, Rounding = 0, Unit = "°" })
-    AimLeft:slider_int(Prefix .. "Hitchance", { Text = "hit chance", Default = 50, Min = 25, Max = 100, Rounding = 0, Unit = "%" })
-    AimLeft:slider_int(Prefix .. "MinDamage", { Text = "min damage", Default = 50, Min = 5, Max = 125, Rounding = 0 })
-    AimLeft:checkbox(Prefix .. "HitchanceOverride", { Text = "hit chance override", Default = false })
-    local HCPopup = AimLeft:popup("##hitchance_popup", 220)
-    HCPopup:slider_int(Prefix .. "HitchanceOverrideVal", { Text = "value##hc", Default = 50, Min = 0, Max = 100, Rounding = 0, Unit = "%" })
-    AimLeft:checkbox(Prefix .. "MinDamageOverride", { Text = "min damage override", Default = false })
-    local MDPopup = AimLeft:popup("##mindamage_popup", 220)
-    MDPopup:slider_int(Prefix .. "MinDamageOverrideVal", { Text = "value##md", Default = 50, Min = 0, Max = 130, Rounding = 0 })
-    AimLeft:checkbox(GlobalId("GlobalExtrapolation", Group), {
-        Text = "extrapolation",
-        Default = G.Extrapolation == true,
-        Callback = function(Value)
-            G.Extrapolation = Value
-            SyncGlobalOptions("GlobalExtrapolation", Value)
-            ApplyActiveWeaponProfile()
-        end,
-    })
-    AimLeft:slider_int(GlobalId("GlobalMaxExtrapolate", Group), {
-        Text = "max extrapolate",
-        Default = G.MaxExtrapolate or 1,
-        Min = 1,
-        Max = 16,
-        Rounding = 0,
-        Unit = " tick(s)",
-        Callback = function(Value)
-            G.MaxExtrapolate = Value
-            SyncGlobalOptions("GlobalMaxExtrapolate", Value)
-            ApplyActiveWeaponProfile()
-        end,
-    })
-
-    local ExtrasLeft = SectionObj:left_card("##ragebot_extras")
-    ExtrasLeft:checkbox(Prefix .. "ForceBodyAim", { Text = "force b-aim", Default = false })
-    ExtrasLeft:checkbox(Prefix .. "DynamicPointscale", { Text = "dynamic point scale", Default = false })
-    ExtrasLeft:checkbox(Prefix .. "DebugMultipoints", { Text = "debug multipoints", Default = false })
-    ExtrasLeft:slider_int(Prefix .. "Pointscale", { Text = "point scale", Default = 50, Min = 0, Max = 100, Rounding = 0, Unit = "%" })
-    ExtrasLeft:multicombo(Prefix .. "Hitboxes", {
-        Text = "hitboxes",
-        Values = { "head", "chest", "stomach", "arms", "legs", "paws" },
-        Default = 1,
-        Multi = true,
-    })
-
-    local AARight = SectionObj:right_card("##ragebot_antiaim")
-    AARight:checkbox(GlobalId("GlobalAntiAim", Group), {
-        Text = "anti aim",
-        Default = G.AntiAim.Enabled == true,
-        Callback = function(Value)
-            G.AntiAim.Enabled = Value
-            SyncGlobalOptions("GlobalAntiAim", Value)
-            ApplyActiveWeaponProfile()
-        end,
-    })
-    AARight:combo(GlobalId("GlobalPitch", Group), {
-        Text = "pitch",
-        Values = { "none", "down", "up" },
-        Default = G.AntiAim.Pitch == "Down" and 2 or G.AntiAim.Pitch == "Up" and 3 or 1,
-        Multi = false,
-        Callback = function(Value)
-            G.AntiAim.Pitch = ({ none = "None", down = "Down", up = "Up" })[Value] or "None"
-            SyncGlobalOptions("GlobalPitch", Value)
-            ApplyActiveWeaponProfile()
-        end,
-    })
-    AARight:checkbox(GlobalId("GlobalCompensateRoll", Group), {
-        Text = "compensate roll",
-        Default = G.AntiAim.AutoYawAdjust == true,
-        Callback = function(Value)
-            G.AntiAim.AutoYawAdjust = Value
-            SyncGlobalOptions("GlobalCompensateRoll", Value)
-            ApplyActiveWeaponProfile()
-        end,
-    })
-
-    local function MakeGlobalYawCallback(Key)
-        return function(Value)
-            G.AntiAim[Key] = Value
-            local baseId = Key == "YawLeft" and "GlobalForceLeft" or "GlobalForceRight"
-            local otherKey = Key == "YawLeft" and "YawRight" or "YawLeft"
-            local otherBaseId = otherKey == "YawLeft" and "GlobalForceLeft" or "GlobalForceRight"
-
-            if not Value then
-                SyncGlobalOptions(baseId, false)
-                ApplyActiveWeaponProfile()
-                return
-            end
-
-            G.AntiAim[otherKey] = false
-            SyncGlobalOptions(otherBaseId, false)
-            SyncGlobalOptions(baseId, true)
-            ApplyActiveWeaponProfile()
-        end
-    end
-
-    AARight:checkbox(GlobalId("GlobalForceLeft", Group), {
-        Text = "force left",
-        Default = G.AntiAim.YawLeft == true,
-        Callback = MakeGlobalYawCallback("YawLeft"),
-    })
-    AARight:checkbox(GlobalId("GlobalForceRight", Group), {
-        Text = "force right",
-        Default = G.AntiAim.YawRight == true,
-        Callback = MakeGlobalYawCallback("YawRight"),
-    })
-    AARight:checkbox(GlobalId("GlobalHideOnshot", Group), {
-        Text = "hide onshot",
-        Default = G.AntiAim.HideOnshot == true,
-        Callback = function(Value)
-            G.AntiAim.HideOnshot = Value
-            SyncGlobalOptions("GlobalHideOnshot", Value)
-            ApplyActiveWeaponProfile()
-        end,
-    })
-    AARight:checkbox(Prefix .. "AvoidBackstab", { Text = "avoid backstab", Default = false })
-    AARight:checkbox(Prefix .. "DirectionIndicator", { Text = "direction indicator", Default = false })
-
-    local AAIndPopup = AARight:popup("##aa_indicator", 220)
-    AAIndPopup:text("color##aa_ind"):color_picker(Prefix .. "AAIndColor", { Default = Color3.fromRGB(255, 255, 255), Title = "color##aa_ind" })
-    AAIndPopup:checkbox(Prefix .. "AAIndGlow", { Text = "glow##aa_ind", Default = false })
-    AAIndPopup:slider_float(Prefix .. "AAIndGlowStrength", { Text = "glow strength##aa_ind", Default = 0.5, Min = 0.1, Max = 1.0, Rounding = 2 })
-
-    local OtherbotsRight = SectionObj:right_card("##ragebot_otherbots")
-    OtherbotsRight:checkbox(GlobalId("GlobalAutoRevolver", Group), {
-        Text = "auto revolver",
-        Default = G.AutoRevolver == true,
-        Callback = function(Value)
-            G.AutoRevolver = Value
-            SyncGlobalOptions("GlobalAutoRevolver", Value)
-            ApplyActiveWeaponProfile()
-        end,
-    })
-    OtherbotsRight:checkbox(GlobalId("GlobalZeusbot", Group), {
-        Text = "zeusbot",
-        Default = G.Zeusbot.Enabled == true,
-        Callback = function(Value)
-            G.Zeusbot.Enabled = Value
-            SyncGlobalOptions("GlobalZeusbot", Value)
-            ApplyActiveWeaponProfile()
-        end,
-    })
-    local ZBPopup = OtherbotsRight:popup("##zb_settings", 220)
-    ZBPopup:slider_int(GlobalId("GlobalZeusbotMaxFOV", Group), {
-        Text = "max fov##zb",
-        Default = G.Zeusbot.MaxFOV or 90,
-        Min = 1,
-        Max = 360,
-        Rounding = 0,
-        Unit = "°",
-        Callback = function(Value)
-            G.Zeusbot.MaxFOV = Value
-            SyncGlobalOptions("GlobalZeusbotMaxFOV", Value)
-            ApplyActiveWeaponProfile()
-        end,
-    })
-    ZBPopup:checkbox(GlobalId("GlobalZeusbotDropAfter", Group), {
-        Text = "drop after##zb",
-        Default = G.Zeusbot.DropAfter == true,
-        Callback = function(Value)
-            G.Zeusbot.DropAfter = Value
-            SyncGlobalOptions("GlobalZeusbotDropAfter", Value)
-            ApplyActiveWeaponProfile()
-        end,
-    })
-    OtherbotsRight:checkbox(GlobalId("GlobalKnifebot", Group), {
-        Text = "knifebot",
-        Default = G.Knifebot.Enabled == true,
-        Callback = function(Value)
-            G.Knifebot.Enabled = Value
-            SyncGlobalOptions("GlobalKnifebot", Value)
-            ApplyActiveWeaponProfile()
-        end,
-    })
-    local KBPopup = OtherbotsRight:popup("##kb_settings", 220)
-    KBPopup:slider_int(GlobalId("GlobalKnifebotMaxFOV", Group), {
-        Text = "max fov##kb",
-        Default = G.Knifebot.MaxFOV or 90,
-        Min = 1,
-        Max = 360,
-        Rounding = 0,
-        Unit = "°",
-        Callback = function(Value)
-            G.Knifebot.MaxFOV = Value
-            SyncGlobalOptions("GlobalKnifebotMaxFOV", Value)
-            ApplyActiveWeaponProfile()
-        end,
-    })
-
-    local PeekRight = SectionObj:right_card("##ragebot_peek")
-    PeekRight:checkbox(GlobalId("GlobalQuickPeek", Group), {
-        Text = "quick peek",
-        Default = G.QuickPeek == true,
-        Callback = function(Value)
-            G.QuickPeek = Value
-            SyncGlobalOptions("GlobalQuickPeek", Value)
-            ApplyActiveWeaponProfile()
-        end,
-    })
-    local QPPopup = PeekRight:popup("##qp_colors", 220)
-    QPPopup:text("base color##qp"):color_picker(GlobalId("GlobalQuickPeekBaseColor", Group), {
-        Default = G.QuickPeekBaseColor or Color3.fromRGB(255, 255, 255),
-        Title = "base color##qp",
-        Callback = function(Value)
-            G.QuickPeekBaseColor = Value
-            SyncGlobalOptions("GlobalQuickPeekBaseColor", Value)
-            ApplyActiveWeaponProfile()
-        end,
-    })
-    QPPopup:text("retracting color##qp"):color_picker(GlobalId("GlobalQuickPeekRetractingColor", Group), {
-        Default = G.QuickPeekRetractingColor or Color3.fromRGB(255, 255, 255),
-        Title = "retracting color##qp",
-        Callback = function(Value)
-            G.QuickPeekRetractingColor = Value
-            SyncGlobalOptions("GlobalQuickPeekRetractingColor", Value)
-            ApplyActiveWeaponProfile()
-        end,
-    })
-    PeekRight:checkbox(GlobalId("GlobalDuckPeek", Group), {
-        Text = "duck peek",
-        Default = G.DuckPeek == true,
-        Callback = function(Value)
-            G.DuckPeek = Value
-            SyncGlobalOptions("GlobalDuckPeek", Value)
-            ApplyActiveWeaponProfile()
-        end,
-    })
+	local PeekRight = SectionObj:right_card("##ragebot_peek")
+	PeekRight:checkbox(Prefix .. "QuickPeek", { Text = "quick peek", Default = false })
+	local QPPopup = PeekRight:popup("##qp_colors", 220)
+	QPPopup:text("base color##qp"):color_picker(Prefix .. "QPBaseColor", { Default = Color3.fromRGB(255, 255, 255), Title = "base color##qp" })
+	QPPopup:text("retracting color##qp"):color_picker(Prefix .. "QPRetrackColor", { Default = Color3.fromRGB(255, 255, 255), Title = "retracting color##qp" })
+	PeekRight:checkbox(Prefix .. "DuckPeek", { Text = "duck peek", Default = false })
 end
 
 local function BuildLegitbotGroupSection(SectionObj, Prefix)
-    local MasterLeft = SectionObj:left_card("##legitbot_master")
-    MasterLeft:checkbox(Prefix .. "Enabled", { Text = "enabled", Default = false })
+	local MasterLeft = SectionObj:left_card("##legitbot_master")
+	MasterLeft:checkbox(Prefix .. "Enabled", { Text = "enabled", Default = false })
 
-    local AimLeft = SectionObj:left_card("##legitbot_aimbot")
-    AimLeft:checkbox(Prefix .. "Aimbot", { Text = "aimbot", Default = false })
-    AimLeft:slider_float(Prefix .. "FOV", { Text = "fov", Default = 10.0, Min = 0.5, Max = 30.0, Rounding = 1, Unit = "°" })
-    AimLeft:slider_int(Prefix .. "Smooth", { Text = "smooth", Default = 0, Min = 0, Max = 100, Rounding = 0 })
-    AimLeft:multicombo(Prefix .. "Hitboxes", {
-        Text = "hitboxes",
-        Values = { "head", "chest", "stomach", "arms", "legs" },
-        Default = 1,
-        Multi = true,
-    })
-    AimLeft:checkbox(Prefix .. "VisualizeFOV", { Text = "visualize fov", Default = false })
+	local AimLeft = SectionObj:left_card("##legitbot_aimbot")
+	AimLeft:checkbox(Prefix .. "Aimbot", { Text = "aimbot", Default = false })
+	AimLeft:slider_float(Prefix .. "FOV", { Text = "fov", Default = 10.0, Min = 0.5, Max = 30.0, Rounding = 1, Unit = "°" })
+	AimLeft:slider_int(Prefix .. "Smooth", { Text = "smooth", Default = 0, Min = 0, Max = 100, Rounding = 0 })
+	AimLeft:multicombo(Prefix .. "Hitboxes", {
+		Text = "hitboxes",
+		Values = { "head", "chest", "stomach", "arms", "legs" },
+		Default = 1,
+		Multi = true,
+	})
+	AimLeft:checkbox(Prefix .. "VisualizeFOV", { Text = "visualize fov", Default = false })
 
-    local FOVPopup = AimLeft:popup("##fov_color_popup", 220)
-    FOVPopup:text("color"):color_picker(Prefix .. "FOVColor", { Default = Color3.fromRGB(255, 255, 255), Title = "color##fov" })
+	local FOVPopup = AimLeft:popup("##fov_color_popup", 220)
+	FOVPopup:text("color"):color_picker(Prefix .. "FOVColor", { Default = Color3.fromRGB(255, 255, 255), Title = "color##fov" })
 
-    local RCSLeft = SectionObj:left_card("##legitbot_rcs")
-    RCSLeft:checkbox(Prefix .. "RCS", { Text = "recoil control", Default = false })
-    local RCSPopup = RCSLeft:popup("##rcs_popup", 220)
-    RCSPopup:slider_int(Prefix .. "RCSMin", { Text = "min##rcs", Default = 100, Min = 50, Max = 150, Rounding = 0, Unit = "%" })
-    RCSPopup:slider_int(Prefix .. "RCSMax", { Text = "max##rcs", Default = 100, Min = 50, Max = 150, Rounding = 0, Unit = "%" })
+	local RCSLeft = SectionObj:left_card("##legitbot_rcs")
+	RCSLeft:checkbox(Prefix .. "RCS", { Text = "recoil control", Default = false })
+	local RCSPopup = RCSLeft:popup("##rcs_popup", 220)
+	RCSPopup:slider_int(Prefix .. "RCSMin", { Text = "min##rcs", Default = 100, Min = 50, Max = 150, Rounding = 0, Unit = "%" })
+	RCSPopup:slider_int(Prefix .. "RCSMax", { Text = "max##rcs", Default = 100, Min = 50, Max = 150, Rounding = 0, Unit = "%" })
 
-    RCSLeft:checkbox(Prefix .. "StandaloneRCS", { Text = "standalone rcs", Default = false })
-    local SRCSPopup = RCSLeft:popup("##srcs_popup", 220)
-    SRCSPopup:slider_int(Prefix .. "SRCSStrength", { Text = "strength##srcs", Default = 100, Min = 0, Max = 100, Rounding = 0, Unit = "%" })
-    SRCSPopup:slider_int(Prefix .. "SRCSMin", { Text = "min##srcs", Default = 100, Min = 50, Max = 150, Rounding = 0, Unit = "%" })
-    SRCSPopup:slider_int(Prefix .. "SRCSMax", { Text = "max##srcs", Default = 100, Min = 50, Max = 150, Rounding = 0, Unit = "%" })
+	RCSLeft:checkbox(Prefix .. "StandaloneRCS", { Text = "standalone rcs", Default = false })
+	local SRCSPopup = RCSLeft:popup("##srcs_popup", 220)
+	SRCSPopup:slider_int(Prefix .. "SRCSStrength", { Text = "strength##srcs", Default = 100, Min = 0, Max = 100, Rounding = 0, Unit = "%" })
+	SRCSPopup:slider_int(Prefix .. "SRCSMin", { Text = "min##srcs", Default = 100, Min = 50, Max = 150, Rounding = 0, Unit = "%" })
+	SRCSPopup:slider_int(Prefix .. "SRCSMax", { Text = "max##srcs", Default = 100, Min = 50, Max = 150, Rounding = 0, Unit = "%" })
 
-    local TriggerRight = SectionObj:right_card("##legitbot_triggerbot")
-    TriggerRight:checkbox(Prefix .. "Triggerbot", { Text = "triggerbot", Default = false })
-    TriggerRight:slider_int(Prefix .. "TriggerDelay", { Text = "delay", Default = 0, Min = 0, Max = 250, Rounding = 0, Unit = " ms" })
-    TriggerRight:slider_int(Prefix .. "TriggerHitchance", { Text = "hitchance", Default = 0, Min = 0, Max = 100, Rounding = 0, Unit = "%" })
-    TriggerRight:checkbox(Prefix .. "TriggerHeadOnly", { Text = "head only", Default = false })
-    TriggerRight:checkbox(Prefix .. "Seeded", { Text = "seeded", Default = false })
+	local TriggerRight = SectionObj:right_card("##legitbot_triggerbot")
+	TriggerRight:checkbox(Prefix .. "Triggerbot", { Text = "triggerbot", Default = false })
+	TriggerRight:slider_int(Prefix .. "TriggerDelay", { Text = "delay", Default = 0, Min = 0, Max = 250, Rounding = 0, Unit = " ms" })
+	TriggerRight:slider_int(Prefix .. "TriggerHitchance", { Text = "hitchance", Default = 0, Min = 0, Max = 100, Rounding = 0, Unit = "%" })
+	TriggerRight:checkbox(Prefix .. "TriggerHeadOnly", { Text = "head only", Default = false })
+	TriggerRight:checkbox(Prefix .. "Seeded", { Text = "seeded", Default = false })
 
-    local OtherRight = SectionObj:right_card("##legitbot_other")
-    OtherRight:checkbox(Prefix .. "Autowall", { Text = "autowall", Default = false })
-    local AWPopup = OtherRight:popup("##aw_popup", 220)
-    AWPopup:slider_int(Prefix .. "MinDamage", { Text = "min damage##aw", Default = 50, Min = 1, Max = 125, Rounding = 0 })
+	local OtherRight = SectionObj:right_card("##legitbot_other")
+	OtherRight:checkbox(Prefix .. "Autowall", { Text = "autowall", Default = false })
+	local AWPopup = OtherRight:popup("##aw_popup", 220)
+	AWPopup:slider_int(Prefix .. "MinDamage", { Text = "min damage##aw", Default = 50, Min = 1, Max = 125, Rounding = 0 })
 end
 
 for _, Group in ipairs(WeaponGroups) do
-    BuildRagebotGroupSection(Tabs.Ragebot:section(Group.Name), Group.RagePrefix, Group)
+	BuildRagebotGroupSection(Tabs.Ragebot:section(Group.Name), Group.RagePrefix)
 end
 
 for _, Group in ipairs(WeaponGroups) do
-    BuildLegitbotGroupSection(Tabs.Legitbot:section(Group.Name), Group.LegitPrefix)
+	BuildLegitbotGroupSection(Tabs.Legitbot:section(Group.Name), Group.LegitPrefix)
 end
 
 local PlayerEnemySub = Tabs.Player:section("enemy")
@@ -429,111 +177,111 @@ local PlayerTeamSub = Tabs.Player:section("allies")
 local PlayerLocalSub = Tabs.Player:section("local")
 
 local function BuildPlayerOverlaySection(SectionObj)
-    local ESPLeft = SectionObj:left_card("##player_esp")
-    ESPLeft:checkbox("PlayerESPOverlay", { Text = "esp overlay", Default = false })
+	local ESPLeft = SectionObj:left_card("##player_esp")
+	ESPLeft:checkbox("PlayerESPOverlay", { Text = "esp overlay", Default = false })
 
-    ESPLeft:checkbox("PlayerBox", { Text = "bounding box", Default = false })
-    local BoxPopup = ESPLeft:popup("##box_popup", 220)
-    BoxPopup:combo("PlayerBoxStyle", { Text = "style##box", Values = { "full", "cornered" }, Default = 1, Multi = false })
-    BoxPopup:checkbox("PlayerBoxFill", { Text = "fill", Default = false })
-    BoxPopup:checkbox("PlayerBoxOutline", { Text = "outline", Default = false })
-    BoxPopup:slider_int("PlayerBoxCornerLen", { Text = "corner length", Default = 8, Min = 2, Max = 20, Rounding = 0 })
-    BoxPopup:text("visible color##box"):color_picker("PlayerBoxVisCol", { Default = Color3.fromRGB(255, 255, 255), Title = "visible color##box" })
-    BoxPopup:text("occluded color##box"):color_picker("PlayerBoxOccCol", { Default = Color3.fromRGB(255, 0, 0), Title = "occluded color##box" })
+	ESPLeft:checkbox("PlayerBox", { Text = "bounding box", Default = false })
+	local BoxPopup = ESPLeft:popup("##box_popup", 220)
+	BoxPopup:combo("PlayerBoxStyle", { Text = "style##box", Values = { "full", "cornered" }, Default = 1, Multi = false })
+	BoxPopup:checkbox("PlayerBoxFill", { Text = "fill", Default = false })
+	BoxPopup:checkbox("PlayerBoxOutline", { Text = "outline", Default = false })
+	BoxPopup:slider_int("PlayerBoxCornerLen", { Text = "corner length", Default = 8, Min = 2, Max = 20, Rounding = 0 })
+	BoxPopup:text("visible color##box"):color_picker("PlayerBoxVisCol", { Default = Color3.fromRGB(255, 255, 255), Title = "visible color##box" })
+	BoxPopup:text("occluded color##box"):color_picker("PlayerBoxOccCol", { Default = Color3.fromRGB(255, 0, 0), Title = "occluded color##box" })
 
-    ESPLeft:checkbox("PlayerSkeleton", { Text = "skeleton", Default = false })
-    local SkelPopup = ESPLeft:popup("##skeleton_popup", 220)
-    SkelPopup:combo("PlayerSkelMode", { Text = "mode##skel", Values = { "normal", "backtrack" }, Default = 1, Multi = false })
-    SkelPopup:slider_float("PlayerSkelThick", { Text = "thickness##skel", Default = 1.0, Min = 0.5, Max = 4.0, Rounding = 1 })
-    SkelPopup:text("visible color##skel"):color_picker("PlayerSkelVisCol", { Default = Color3.fromRGB(255, 255, 255), Title = "visible color##skel" })
-    SkelPopup:text("occluded color##skel"):color_picker("PlayerSkelOccCol", { Default = Color3.fromRGB(255, 0, 0), Title = "occluded color##skel" })
+	ESPLeft:checkbox("PlayerSkeleton", { Text = "skeleton", Default = false })
+	local SkelPopup = ESPLeft:popup("##skeleton_popup", 220)
+	SkelPopup:combo("PlayerSkelMode", { Text = "mode##skel", Values = { "normal", "backtrack" }, Default = 1, Multi = false })
+	SkelPopup:slider_float("PlayerSkelThick", { Text = "thickness##skel", Default = 1.0, Min = 0.5, Max = 4.0, Rounding = 1 })
+	SkelPopup:text("visible color##skel"):color_picker("PlayerSkelVisCol", { Default = Color3.fromRGB(255, 255, 255), Title = "visible color##skel" })
+	SkelPopup:text("occluded color##skel"):color_picker("PlayerSkelOccCol", { Default = Color3.fromRGB(255, 0, 0), Title = "occluded color##skel" })
 
-    ESPLeft:checkbox("PlayerHealthBar", { Text = "health bar", Default = false })
-    local HPPopup = ESPLeft:popup("##health_popup", 220)
-    HPPopup:combo("PlayerHPPos", { Text = "position##hp", Values = { "left", "top", "bottom" }, Default = 1, Multi = false })
-    HPPopup:checkbox("PlayerHPOutline", { Text = "outline##hp", Default = false })
-    HPPopup:checkbox("PlayerHPGradient", { Text = "gradient##hp", Default = false })
-    HPPopup:checkbox("PlayerHPShowVal", { Text = "show value##hp", Default = false })
-    HPPopup:checkbox("PlayerHPGlow", { Text = "glow##hp", Default = false })
-    HPPopup:text("full color##hp"):color_picker("PlayerHPFullCol", { Default = Color3.fromRGB(0, 255, 0), Title = "full color##hp" })
-    HPPopup:text("low color##hp"):color_picker("PlayerHPLowCol", { Default = Color3.fromRGB(255, 0, 0), Title = "low color##hp" })
-    HPPopup:text("background##hp"):color_picker("PlayerHPBgCol", { Default = Color3.fromRGB(0, 0, 0), Title = "background##hp" })
-    HPPopup:text("outline color##hp"):color_picker("PlayerHPOutCol", { Default = Color3.fromRGB(0, 0, 0), Title = "outline color##hp" })
-    HPPopup:text("text color##hp"):color_picker("PlayerHPTextCol", { Default = Color3.fromRGB(255, 255, 255), Title = "text color##hp" })
-    HPPopup:text("glow color##hp"):color_picker("PlayerHPGlowCol", { Default = Color3.fromRGB(255, 255, 255), Title = "glow color##hp" })
-    HPPopup:slider_float("PlayerHPGlowStr", { Text = "glow strength##hp", Default = 0.5, Min = 0.1, Max = 1.0, Rounding = 2 })
+	ESPLeft:checkbox("PlayerHealthBar", { Text = "health bar", Default = false })
+	local HPPopup = ESPLeft:popup("##health_popup", 220)
+	HPPopup:combo("PlayerHPPos", { Text = "position##hp", Values = { "left", "top", "bottom" }, Default = 1, Multi = false })
+	HPPopup:checkbox("PlayerHPOutline", { Text = "outline##hp", Default = false })
+	HPPopup:checkbox("PlayerHPGradient", { Text = "gradient##hp", Default = false })
+	HPPopup:checkbox("PlayerHPShowVal", { Text = "show value##hp", Default = false })
+	HPPopup:checkbox("PlayerHPGlow", { Text = "glow##hp", Default = false })
+	HPPopup:text("full color##hp"):color_picker("PlayerHPFullCol", { Default = Color3.fromRGB(0, 255, 0), Title = "full color##hp" })
+	HPPopup:text("low color##hp"):color_picker("PlayerHPLowCol", { Default = Color3.fromRGB(255, 0, 0), Title = "low color##hp" })
+	HPPopup:text("background##hp"):color_picker("PlayerHPBgCol", { Default = Color3.fromRGB(0, 0, 0), Title = "background##hp" })
+	HPPopup:text("outline color##hp"):color_picker("PlayerHPOutCol", { Default = Color3.fromRGB(0, 0, 0), Title = "outline color##hp" })
+	HPPopup:text("text color##hp"):color_picker("PlayerHPTextCol", { Default = Color3.fromRGB(255, 255, 255), Title = "text color##hp" })
+	HPPopup:text("glow color##hp"):color_picker("PlayerHPGlowCol", { Default = Color3.fromRGB(255, 255, 255), Title = "glow color##hp" })
+	HPPopup:slider_float("PlayerHPGlowStr", { Text = "glow strength##hp", Default = 0.5, Min = 0.1, Max = 1.0, Rounding = 2 })
 
-    ESPLeft:checkbox("PlayerAmmoBar", { Text = "ammo bar", Default = false })
-    local AmmoPopup = ESPLeft:popup("##ammo_popup", 220)
-    AmmoPopup:combo("PlayerAmmoPos", { Text = "position##ammo", Values = { "left", "top", "bottom" }, Default = 1, Multi = false })
-    AmmoPopup:checkbox("PlayerAmmoOutline", { Text = "outline##ammo", Default = false })
-    AmmoPopup:checkbox("PlayerAmmoGradient", { Text = "gradient##ammo", Default = false })
-    AmmoPopup:checkbox("PlayerAmmoShowVal", { Text = "show value##ammo", Default = false })
-    AmmoPopup:checkbox("PlayerAmmoGlow", { Text = "glow##ammo", Default = false })
-    AmmoPopup:text("full color##ammo"):color_picker("PlayerAmmoFullCol", { Default = Color3.fromRGB(0, 170, 255), Title = "full color##ammo" })
-    AmmoPopup:text("low color##ammo"):color_picker("PlayerAmmoLowCol", { Default = Color3.fromRGB(255, 170, 0), Title = "low color##ammo" })
-    AmmoPopup:text("background##ammo"):color_picker("PlayerAmmoBgCol", { Default = Color3.fromRGB(0, 0, 0), Title = "background##ammo" })
-    AmmoPopup:text("outline color##ammo"):color_picker("PlayerAmmoOutCol", { Default = Color3.fromRGB(0, 0, 0), Title = "outline color##ammo" })
-    AmmoPopup:text("text color##ammo"):color_picker("PlayerAmmoTextCol", { Default = Color3.fromRGB(255, 255, 255), Title = "text color##ammo" })
-    AmmoPopup:text("glow color##ammo"):color_picker("PlayerAmmoGlowCol", { Default = Color3.fromRGB(255, 255, 255), Title = "glow color##ammo" })
-    AmmoPopup:slider_float("PlayerAmmoGlowStr", { Text = "glow strength##ammo", Default = 0.5, Min = 0.1, Max = 1.0, Rounding = 2 })
+	ESPLeft:checkbox("PlayerAmmoBar", { Text = "ammo bar", Default = false })
+	local AmmoPopup = ESPLeft:popup("##ammo_popup", 220)
+	AmmoPopup:combo("PlayerAmmoPos", { Text = "position##ammo", Values = { "left", "top", "bottom" }, Default = 1, Multi = false })
+	AmmoPopup:checkbox("PlayerAmmoOutline", { Text = "outline##ammo", Default = false })
+	AmmoPopup:checkbox("PlayerAmmoGradient", { Text = "gradient##ammo", Default = false })
+	AmmoPopup:checkbox("PlayerAmmoShowVal", { Text = "show value##ammo", Default = false })
+	AmmoPopup:checkbox("PlayerAmmoGlow", { Text = "glow##ammo", Default = false })
+	AmmoPopup:text("full color##ammo"):color_picker("PlayerAmmoFullCol", { Default = Color3.fromRGB(0, 170, 255), Title = "full color##ammo" })
+	AmmoPopup:text("low color##ammo"):color_picker("PlayerAmmoLowCol", { Default = Color3.fromRGB(255, 170, 0), Title = "low color##ammo" })
+	AmmoPopup:text("background##ammo"):color_picker("PlayerAmmoBgCol", { Default = Color3.fromRGB(0, 0, 0), Title = "background##ammo" })
+	AmmoPopup:text("outline color##ammo"):color_picker("PlayerAmmoOutCol", { Default = Color3.fromRGB(0, 0, 0), Title = "outline color##ammo" })
+	AmmoPopup:text("text color##ammo"):color_picker("PlayerAmmoTextCol", { Default = Color3.fromRGB(255, 255, 255), Title = "text color##ammo" })
+	AmmoPopup:text("glow color##ammo"):color_picker("PlayerAmmoGlowCol", { Default = Color3.fromRGB(255, 255, 255), Title = "glow color##ammo" })
+	AmmoPopup:slider_float("PlayerAmmoGlowStr", { Text = "glow strength##ammo", Default = 0.5, Min = 0.1, Max = 1.0, Rounding = 2 })
 
-    ESPLeft:checkbox("PlayerName", { Text = "name", Default = false })
-    local NamePopup = ESPLeft:popup("##name_popup", 220)
-    NamePopup:text("color##name"):color_picker("PlayerNameCol", { Default = Color3.fromRGB(255, 255, 255), Title = "color##name" })
+	ESPLeft:checkbox("PlayerName", { Text = "name", Default = false })
+	local NamePopup = ESPLeft:popup("##name_popup", 220)
+	NamePopup:text("color##name"):color_picker("PlayerNameCol", { Default = Color3.fromRGB(255, 255, 255), Title = "color##name" })
 
-    ESPLeft:checkbox("PlayerWeapon", { Text = "weapon", Default = false })
-    local WepPopup = ESPLeft:popup("##weapon_popup", 220)
-    WepPopup:combo("PlayerWepDisplay", { Text = "display##wep", Values = { "text", "icon", "text + icon" }, Default = 1, Multi = false })
-    WepPopup:text("text color##wep"):color_picker("PlayerWepTextCol", { Default = Color3.fromRGB(255, 255, 255), Title = "text color##wep" })
-    WepPopup:text("icon color##wep"):color_picker("PlayerWepIconCol", { Default = Color3.fromRGB(255, 255, 255), Title = "icon color##wep" })
+	ESPLeft:checkbox("PlayerWeapon", { Text = "weapon", Default = false })
+	local WepPopup = ESPLeft:popup("##weapon_popup", 220)
+	WepPopup:combo("PlayerWepDisplay", { Text = "display##wep", Values = { "text", "icon", "text + icon" }, Default = 1, Multi = false })
+	WepPopup:text("text color##wep"):color_picker("PlayerWepTextCol", { Default = Color3.fromRGB(255, 255, 255), Title = "text color##wep" })
+	WepPopup:text("icon color##wep"):color_picker("PlayerWepIconCol", { Default = Color3.fromRGB(255, 255, 255), Title = "icon color##wep" })
 
-    ESPLeft:checkbox("PlayerInfoFlags", { Text = "info flags", Default = false })
-    local FlagsPopup = ESPLeft:popup("##flags_popup", 220)
-    FlagsPopup:multicombo("PlayerFlagsList", {
-        Text = "flags##mc",
-        Values = { "money", "armor", "kit", "scoped", "defusing", "flashed", "ping", "distance" },
-        Default = 1,
-        Multi = true,
-    })
-    FlagsPopup:text("money##flags"):color_picker("FlagMoneyCol", { Default = Color3.fromRGB(150, 220, 100), Title = "money##flags" })
-    FlagsPopup:text("armor##flags"):color_picker("FlagArmorCol", { Default = Color3.fromRGB(100, 180, 255), Title = "armor##flags" })
-    FlagsPopup:text("kit##flags"):color_picker("FlagKitCol", { Default = Color3.fromRGB(100, 180, 255), Title = "kit##flags" })
-    FlagsPopup:text("scoped##flags"):color_picker("FlagScopedCol", { Default = Color3.fromRGB(100, 180, 255), Title = "scoped##flags" })
-    FlagsPopup:text("defusing##flags"):color_picker("FlagDefusingCol", { Default = Color3.fromRGB(255, 80, 80), Title = "defusing##flags" })
-    FlagsPopup:text("flashed##flags"):color_picker("FlagFlashedCol", { Default = Color3.fromRGB(255, 255, 100), Title = "flashed##flags" })
-    FlagsPopup:text("distance##flags"):color_picker("FlagDistanceCol", { Default = Color3.fromRGB(255, 255, 255), Title = "distance##flags" })
+	ESPLeft:checkbox("PlayerInfoFlags", { Text = "info flags", Default = false })
+	local FlagsPopup = ESPLeft:popup("##flags_popup", 220)
+	FlagsPopup:multicombo("PlayerFlagsList", {
+		Text = "flags##mc",
+		Values = { "money", "armor", "kit", "scoped", "defusing", "flashed", "ping", "distance" },
+		Default = 1,
+		Multi = true,
+	})
+	FlagsPopup:text("money##flags"):color_picker("FlagMoneyCol", { Default = Color3.fromRGB(150, 220, 100), Title = "money##flags" })
+	FlagsPopup:text("armor##flags"):color_picker("FlagArmorCol", { Default = Color3.fromRGB(100, 180, 255), Title = "armor##flags" })
+	FlagsPopup:text("kit##flags"):color_picker("FlagKitCol", { Default = Color3.fromRGB(100, 180, 255), Title = "kit##flags" })
+	FlagsPopup:text("scoped##flags"):color_picker("FlagScopedCol", { Default = Color3.fromRGB(100, 180, 255), Title = "scoped##flags" })
+	FlagsPopup:text("defusing##flags"):color_picker("FlagDefusingCol", { Default = Color3.fromRGB(255, 80, 80), Title = "defusing##flags" })
+	FlagsPopup:text("flashed##flags"):color_picker("FlagFlashedCol", { Default = Color3.fromRGB(255, 255, 100), Title = "flashed##flags" })
+	FlagsPopup:text("distance##flags"):color_picker("FlagDistanceCol", { Default = Color3.fromRGB(255, 255, 255), Title = "distance##flags" })
 
-    ESPLeft:checkbox("PlayerOOFArrows", { Text = "oof arrows", Default = false })
-    local OOFPopup = ESPLeft:popup("##oof_popup", 220)
-    OOFPopup:checkbox("PlayerOOFGlow", { Text = "glow##oof", Default = false })
-    OOFPopup:slider_int("PlayerOOFWidth", { Text = "width##oof", Default = 16, Min = 4, Max = 40, Rounding = 0 })
-    OOFPopup:slider_int("PlayerOOFHeight", { Text = "height##oof", Default = 16, Min = 4, Max = 40, Rounding = 0 })
-    OOFPopup:slider_int("PlayerOOFRadX", { Text = "radius x##oof", Default = 150, Min = 50, Max = 600, Rounding = 0 })
-    OOFPopup:slider_int("PlayerOOFRadY", { Text = "radius y##oof", Default = 150, Min = 50, Max = 600, Rounding = 0 })
-    OOFPopup:slider_float("PlayerOOFGlowStr", { Text = "glow strength##oof", Default = 0.5, Min = 0.1, Max = 1.0, Rounding = 2 })
-    OOFPopup:text("visible color##oof"):color_picker("PlayerOOFVisCol", { Default = Color3.fromRGB(255, 255, 255), Title = "visible color##oof" })
-    OOFPopup:text("occluded color##oof"):color_picker("PlayerOOFOccCol", { Default = Color3.fromRGB(255, 0, 0), Title = "occluded color##oof" })
+	ESPLeft:checkbox("PlayerOOFArrows", { Text = "oof arrows", Default = false })
+	local OOFPopup = ESPLeft:popup("##oof_popup", 220)
+	OOFPopup:checkbox("PlayerOOFGlow", { Text = "glow##oof", Default = false })
+	OOFPopup:slider_int("PlayerOOFWidth", { Text = "width##oof", Default = 16, Min = 4, Max = 40, Rounding = 0 })
+	OOFPopup:slider_int("PlayerOOFHeight", { Text = "height##oof", Default = 16, Min = 4, Max = 40, Rounding = 0 })
+	OOFPopup:slider_int("PlayerOOFRadX", { Text = "radius x##oof", Default = 150, Min = 50, Max = 600, Rounding = 0 })
+	OOFPopup:slider_int("PlayerOOFRadY", { Text = "radius y##oof", Default = 150, Min = 50, Max = 600, Rounding = 0 })
+	OOFPopup:slider_float("PlayerOOFGlowStr", { Text = "glow strength##oof", Default = 0.5, Min = 0.1, Max = 1.0, Rounding = 2 })
+	OOFPopup:text("visible color##oof"):color_picker("PlayerOOFVisCol", { Default = Color3.fromRGB(255, 255, 255), Title = "visible color##oof" })
+	OOFPopup:text("occluded color##oof"):color_picker("PlayerOOFOccCol", { Default = Color3.fromRGB(255, 0, 0), Title = "occluded color##oof" })
 
-    local GlowLeft = SectionObj:left_card("##player_glow")
-    GlowLeft:checkbox("PlayerGlow", { Text = "glow", Default = false })
-    local GlowPopup = GlowLeft:popup("##glow_popup", 220)
-    GlowPopup:text("color##glow"):color_picker("PlayerGlowCol", { Default = Color3.fromRGB(255, 255, 255), Title = "color##glow" })
-    GlowLeft:checkbox("PlayerRagdollGlow", { Text = "ragdoll glow", Default = false })
-    local GlowRagPopup = GlowLeft:popup("##glow_rag_popup", 220)
-    GlowRagPopup:text("color##glow_rag"):color_picker("PlayerGlowRagCol", { Default = Color3.fromRGB(255, 255, 255), Title = "color##glow_rag" })
+	local GlowLeft = SectionObj:left_card("##player_glow")
+	GlowLeft:checkbox("PlayerGlow", { Text = "glow", Default = false })
+	local GlowPopup = GlowLeft:popup("##glow_popup", 220)
+	GlowPopup:text("color##glow"):color_picker("PlayerGlowCol", { Default = Color3.fromRGB(255, 255, 255), Title = "color##glow" })
+	GlowLeft:checkbox("PlayerRagdollGlow", { Text = "ragdoll glow", Default = false })
+	local GlowRagPopup = GlowLeft:popup("##glow_rag_popup", 220)
+	GlowRagPopup:text("color##glow_rag"):color_picker("PlayerGlowRagCol", { Default = Color3.fromRGB(255, 255, 255), Title = "color##glow_rag" })
 
-    local ChamsRight = SectionObj:right_card("##player_chams")
-    ChamsRight:checkbox("PlayerChamsMain", { Text = "chams", Default = false })
-    ChamsRight:checkbox("PlayerChamsPrimary", { Text = "primary layer", Default = false })
-    ChamsRight:checkbox("PlayerChamsSecondary", { Text = "secondary layer", Default = false })
-    ChamsRight:checkbox("PlayerChamsOverlay", { Text = "overlay layer", Default = false })
-    ChamsRight:checkbox("PlayerChamsRagdoll", { Text = "ragdoll chams", Default = false })
-    ChamsRight:checkbox("PlayerChamsRagdollPrimary", { Text = "primary layer##ragdoll", Default = false })
-    ChamsRight:checkbox("PlayerChamsRagdollSecondary", { Text = "secondary layer##ragdoll", Default = false })
-    ChamsRight:checkbox("PlayerChamsBacktrack", { Text = "backtrack chams", Default = false })
-    ChamsRight:checkbox("PlayerChamsOnshot", { Text = "onshot chams", Default = false })
-    ChamsRight:slider_int("PlayerChamsOnshotFade", { Text = "fade##ft", Default = 1, Min = 0.1, Max = 5.0, Rounding = 0 })
+	local ChamsRight = SectionObj:right_card("##player_chams")
+	ChamsRight:checkbox("PlayerChamsMain", { Text = "chams", Default = false })
+	ChamsRight:checkbox("PlayerChamsPrimary", { Text = "primary layer", Default = false })
+	ChamsRight:checkbox("PlayerChamsSecondary", { Text = "secondary layer", Default = false })
+	ChamsRight:checkbox("PlayerChamsOverlay", { Text = "overlay layer", Default = false })
+	ChamsRight:checkbox("PlayerChamsRagdoll", { Text = "ragdoll chams", Default = false })
+	ChamsRight:checkbox("PlayerChamsRagdollPrimary", { Text = "primary layer##ragdoll", Default = false })
+	ChamsRight:checkbox("PlayerChamsRagdollSecondary", { Text = "secondary layer##ragdoll", Default = false })
+	ChamsRight:checkbox("PlayerChamsBacktrack", { Text = "backtrack chams", Default = false })
+	ChamsRight:checkbox("PlayerChamsOnshot", { Text = "onshot chams", Default = false })
+	ChamsRight:slider_int("PlayerChamsOnshotFade", { Text = "fade##ft", Default = 1, Min = 0.1, Max = 5.0, Rounding = 0 })
 end
 
 BuildPlayerOverlaySection(PlayerEnemySub)
@@ -627,10 +375,10 @@ MissLogPopup:slider_float("MiscMissLogDur", { Text = "duration##ml", Default = 3
 MiscImpactsLeft:checkbox("MiscHitSound", { Text = "hit sound", Default = false })
 local HitSoundPopup = MiscImpactsLeft:popup("##hitsound_popup", 220)
 HitSoundPopup:combo("MiscHitSoundType", {
-    Text = "type##hs",
-    Values = { "shop click", "home click", "bell", "killcard", "bullet casing", "coin pickup", "item drop", "popcan", "key press", "custom" },
-    Default = 1,
-    Multi = false,
+	Text = "type##hs",
+	Values = { "shop click", "home click", "bell", "killcard", "bullet casing", "coin pickup", "item drop", "popcan", "key press", "custom" },
+	Default = 1,
+	Multi = false,
 })
 HitSoundPopup:slider_int("MiscHitSoundVol", { Text = "volume##hs", Default = 100, Min = 1.0, Max = 100.0, Rounding = 0, Unit = "%" })
 
@@ -649,10 +397,10 @@ HitFXPopup:slider_int("MiscHitFXStr", { Text = "strength##hitfx", Default = 50, 
 MiscImpactsLeft:checkbox("MiscDeathSound", { Text = "death sound", Default = false })
 local DeathSoundPopup = MiscImpactsLeft:popup("##deathsound_popup", 220)
 DeathSoundPopup:combo("MiscDeathSoundType", {
-    Text = "type##ds",
-    Values = { "shop click", "home click", "bell", "killcard", "bullet casing", "coin pickup", "item drop", "popcan", "key press", "custom" },
-    Default = 1,
-    Multi = false,
+	Text = "type##ds",
+	Values = { "shop click", "home click", "bell", "killcard", "bullet casing", "coin pickup", "item drop", "popcan", "key press", "custom" },
+	Default = 1,
+	Multi = false,
 })
 DeathSoundPopup:slider_int("MiscDeathSoundVol", { Text = "volume##ds", Default = 100, Min = 1.0, Max = 100.0, Rounding = 0, Unit = "%" })
 
@@ -717,10 +465,10 @@ MiscMovementRight:checkbox("MiscEdgestop", { Text = "edgestop", Default = false 
 MiscMovementRight:checkbox("MiscEdgebug", { Text = "edgebug", Default = false })
 local EdgebugPopup = MiscMovementRight:popup("##edgebug_popup", 240)
 EdgebugPopup:combo("MiscEdgebugMode", {
-    Text = "mode##eb",
-    Values = { "0: loose", "1: edge trace (default)", "2: no jump held", "3: min speed", "4: strict vz" },
-    Default = 2,
-    Multi = false,
+	Text = "mode##eb",
+	Values = { "0: loose", "1: edge trace (default)", "2: no jump held", "3: min speed", "4: strict vz" },
+	Default = 2,
+	Multi = false,
 })
 EdgebugPopup:slider_int("MiscEdgebugPasses", { Text = "passes##eb", Default = 1, Min = 1, Max = 5, Rounding = 0 })
 EdgebugPopup:checkbox("MiscEdgebugJumpSteps", { Text = "jump steps##eb", Default = false })
@@ -737,25 +485,25 @@ MiscOtherRight:checkbox("MiscDisableGameLogs", { Text = "disable game logs", Def
 MiscOtherRight:checkbox("MiscAutoBuy", { Text = "auto buy", Default = false })
 local AutobuyPopup = MiscOtherRight:popup("##autobuy_popup", 220)
 AutobuyPopup:combo("MiscPrimaryWep", {
-    Text = "primary##ab",
-    Values = { "none", "rifle", "scoped rifle", "scout", "awp", "auto sniper" },
-    Default = 1,
-    Multi = false,
+	Text = "primary##ab",
+	Values = { "none", "rifle", "scoped rifle", "scout", "awp", "auto sniper" },
+	Default = 1,
+	Multi = false,
 })
 AutobuyPopup:combo("MiscSecondaryWep", {
-    Text = "secondary##ab",
-    Values = { "none", "dual elites", "five-seven/tec-9", "deagle", "revolver" },
-    Default = 1,
-    Multi = false,
+	Text = "secondary##ab",
+	Values = { "none", "dual elites", "five-seven/tec-9", "deagle", "revolver" },
+	Default = 1,
+	Multi = false,
 })
 AutobuyPopup:checkbox("MiscBuyArmor", { Text = "armor##ab", Default = false })
 AutobuyPopup:checkbox("MiscBuyDefuser", { Text = "defuser##ab", Default = false })
 AutobuyPopup:checkbox("MiscBuyTaser", { Text = "taser##ab", Default = false })
 AutobuyPopup:multicombo("MiscBuyGrenades", {
-    Text = "grenades##ab",
-    Values = { "molotov", "he grenade", "smoke", "flashbang", "decoy" },
-    Default = 1,
-    Multi = true,
+	Text = "grenades##ab",
+	Values = { "molotov", "he grenade", "smoke", "flashbang", "decoy" },
+	Default = 1,
+	Multi = true,
 })
 
 MiscOtherRight:checkbox("MiscClantag", { Text = "clantag", Default = false })
@@ -764,30 +512,30 @@ local OverrideNamePopup = MiscOtherRight:popup("##override_name_popup", 220)
 OverrideNamePopup:text_input("MiscNameInput", { Text = "name##nc", Default = "", Placeholder = "player name..." })
 
 MiscOtherRight:checkbox("WatermarkEnabled", {
-    Text = "watermark",
-    Default = true,
-    Callback = function(Value)
-        Library:SetWatermarkVisibility(Value)
-    end,
+	Text = "watermark",
+	Default = true,
+	Callback = function(Value)
+		Library:SetWatermarkVisibility(Value)
+	end,
 })
 local WatermarkPopup = MiscOtherRight:popup("##watermark_popup", 200)
 local WatermarkSections = {
-    { "WatermarkFPS", "fps##wm", "ShowFps" },
-    { "WatermarkPing", "ping##wm", "ShowPing" },
-    { "WatermarkTime", "time##wm", "ShowTime" },
-    { "WatermarkUser", "user##wm", "ShowUser" },
-    { "WatermarkMap", "map##wm", "ShowMap" },
-    { "WatermarkTick", "tick rate##wm", "ShowTick" },
-    { "WatermarkVelocity", "velocity##wm", "ShowVelocity" },
+	{ "WatermarkFPS", "fps##wm", "ShowFps" },
+	{ "WatermarkPing", "ping##wm", "ShowPing" },
+	{ "WatermarkTime", "time##wm", "ShowTime" },
+	{ "WatermarkUser", "user##wm", "ShowUser" },
+	{ "WatermarkMap", "map##wm", "ShowMap" },
+	{ "WatermarkTick", "tick rate##wm", "ShowTick" },
+	{ "WatermarkVelocity", "velocity##wm", "ShowVelocity" },
 }
 for _, Entry in ipairs(WatermarkSections) do
-    WatermarkPopup:checkbox(Entry[1], {
-        Text = Entry[2],
-        Default = true,
-        Callback = function(Value)
-            Library:SetWatermarkOptions({ [Entry[3]] = Value })
-        end,
-    })
+	WatermarkPopup:checkbox(Entry[1], {
+		Text = Entry[2],
+		Default = true,
+		Callback = function(Value)
+			Library:SetWatermarkOptions({ [Entry[3]] = Value })
+		end,
+	})
 end
 
 local RemovalsLeft = MiscRemovalsSub:left_card("##misc_removals")
